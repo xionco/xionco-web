@@ -72,14 +72,13 @@ jobs:
 
       # Daftar yang tidak ditayangkan = .assetsignore (sama dengan Cloudflare).
       # --checksum: checkout baru selalu punya mtime baru, jadi bandingkan isi.
-      # .well-known di server (verifikasi SSL) tidak pernah dihapus.
+      # .well-known milik server (verifikasi SSL, tidak bisa ditulis user deploy): tidak disentuh.
       - name: Rsync situs
         run: |
           set -euo pipefail
           rsync -rlz --checksum --delete --stats \
-            --filter='P /.well-known/***' \
             --exclude-from=.assetsignore \
-            --exclude='/.github' --exclude='/deploy' --exclude='/_headers' \
+            --exclude='/.github' --exclude='/deploy' --exclude='/_headers' --exclude='/.well-known' \
             ./ "deploy-target:$BASE_DIR/testing.xionco.com/"
 
       - name: Rsync server
