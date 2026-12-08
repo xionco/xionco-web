@@ -1,0 +1,107 @@
+name: Deploy Testing
+
+# Push ke branch development -> testing.xionco.com (pola deploy-beta.yml di xionco-webserver).
+# Secrets yang dibutuhkan:
+#   TESTING_SSH_HOST, TESTING_SSH_PORT, TESTING_SSH_USER, TESTING_SSH_KEY,
+#   TESTING_BASE_DIR  (folder htdocs yang berisi testing.xionco.com)
+
+on:
+  push:
+    branches: [development]
+    # Skip kalau push HANYA menyentuh file yang tidak ikut ke server.
+    paths-ignore:
+      - '.github/**'
+      - '.claude/**'
+      - 'apps/**'
+      - 'tools/**'
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-testing
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Run manual dari branch lain pun tidak boleh men-deploy
+    if: github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SSH_HOST: ${{ secrets.TESTING_SSH_HOST }}
+      SSH_PORT: ${{ secrets.TESTING_SSH_PORT }}
+      SSH_USER: ${{ secrets.TESTING_SSH_USER }}
+      BASE_DIR: ${{ secrets.TESTING_BASE_DIR }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Siapkan SSH key
+        env:
+          SSH_KEY: ${{ secrets.TESTING_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$BASE_DIR" ] && [ -n "$SSH_KEY" ] \
+            || { echo "::error::Secrets TESTING_* belum lengkap"; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${SSH_PORT:-22}" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $SSH_HOST
+            Port ${SSH_PORT:-22}
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+          EOF
+
+      # Gerbang: kalau key/user salah, berhenti di sini tanpa mengubah apa pun.
+      - name: Cek koneksi SSH
+        run: ssh deploy-target 'echo "== SSH OK =="; whoami'
+
+      - name: Pastikan folder tujuan ada
+        run: ssh deploy-target "mkdir -p '$BASE_DIR/testing.xionco.com' '$BASE_DIR/xionco-web-app' '$BASE_DIR/.data'"
+
+      # Daftar yang tidak ditayangkan = .assetsignore (sama dengan Cloudflare).
+      # --checksum: checkout baru selalu punya mtime baru, jadi bandingkan isi.
+      # .well-known di server (verifikasi SSL) tidak pernah dihapus.
+      - name: Rsync situs
+        run: |
+          set -euo pipefail
+          rsync -rlz --checksum --delete --stats \
+            --filter='P /.well-known/***' \
+            --exclude-from=.assetsignore \
+            --exclude='/.github' --exclude='/deploy' --exclude='/_headers' \
+            ./ "deploy-target:$BASE_DIR/testing.xionco.com/"
+
+      - name: Rsync server
+        run: rsync -rlz --checksum deploy/server.mjs deploy/ecosystem.config.cjs "deploy-target:$BASE_DIR/xionco-web-app/"
+
+      - name: Reload PM2
+        run: |
+          set -euo pipefail
+          ssh deploy-target BASE_DIR="'$BASE_DIR'" 'bash -se' <<'REMOTE'
+            set -euo pipefail
+            export NVM_DIR="$HOME/.nvm"
+            . "$NVM_DIR/nvm.sh"
+            echo "Node: $(node -v), pm2: $(pm2 -v)"
+            cd "$BASE_DIR/xionco-web-app"
+            pm2 startOrReload ecosystem.config.cjs --update-env
+            pm2 save
+          REMOTE
+
+      - name: Smoke test
+        run: |
+          ssh deploy-target 'for i in $(seq 1 10); do
+            A=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3076/v5/ || true)
+            B=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3076/api/prices?sub=kursi.sofa" || true)
+            echo "attempt $i -> /v5/ $A, api $B"
+            [ "$A" = 200 ] && [ "$B" = 200 ] && exit 0
+            sleep 3
+          done
+          exit 1'
