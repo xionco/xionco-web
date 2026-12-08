@@ -100,9 +100,9 @@ jobs:
       - name: Smoke test
         run: |
           ssh deploy-target 'for i in $(seq 1 10); do
-            A=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3076/v5/ || true)
+            A=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3076/ || true)
             B=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3076/api/prices?sub=kursi.sofa" || true)
-            echo "attempt $i -> /v5/ $A, api $B"
+            echo "attempt $i -> / $A, api $B"
             [ "$A" = 200 ] && [ "$B" = 200 ] && exit 0
             sleep 3
           done

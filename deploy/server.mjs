@@ -11,6 +11,9 @@ const PORT = Number(process.env.PORT || 3076);
 if (!process.env.SITE_ROOT || !process.env.DATA_DIR) throw new Error('SITE_ROOT dan DATA_DIR wajib diisi');
 const ROOT = path.resolve(process.env.SITE_ROOT);
 const DATA_DIR = path.resolve(process.env.DATA_DIR);
+/* Hanya satu versi yang aktif: isinya tampil di "/", versi lain ditutup. */
+const ACTIVE = process.env.ACTIVE_VERSION || 'v5';
+const CLOSED = /^(v\d+(-b)?|checkpoints|dist)$/i;
 
 mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'prices.sqlite'));
@@ -100,6 +103,16 @@ async function prices(req, res, url) {
 /* ---------- file statis ---------- */
 const info = (p) => stat(p).catch(() => null);
 
+/* Cari di folder versi aktif dulu, lalu di root (assets, shared, data, pricesubmit, ...) */
+async function lookup(parts, suffix = '') {
+  for (const base of [path.join(ROOT, ACTIVE), ROOT]) {
+    const file = path.join(base, ...parts) + suffix;
+    const st = await info(file);
+    if (st) return { file, st };
+  }
+  return { file: null, st: null };
+}
+
 async function serveFile(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
   let pathname;
@@ -108,17 +121,22 @@ async function serveFile(req, res, url) {
   // file/folder tersembunyi tidak dilayani, kecuali .well-known
   if (pathname.includes('\0') || parts.some((p) => p.startsWith('.') && p !== '.well-known')) return send(res, 404, 'Not Found');
 
-  let file = path.join(ROOT, ...parts);
-  let st = await info(file);
+  // alamat lama versi aktif (/v5/...) diarahkan ke alamat tanpa awalan versi
+  if (parts[0] === ACTIVE) {
+    const rest = parts.slice(1).map(encodeURIComponent).join('/');
+    return send(res, 307, '', { location: '/' + rest + (rest && pathname.endsWith('/') ? '/' : '') + url.search });
+  }
+  if (parts.length && CLOSED.test(parts[0])) return send(res, 404, 'Not Found');
+
+  let { file, st } = await lookup(parts);
   if (st?.isDirectory()) {
-    if (!pathname.endsWith('/')) {
+    if (parts.length && !pathname.endsWith('/')) {
       return send(res, 307, '', { location: '/' + parts.map(encodeURIComponent).join('/') + '/' + url.search });
     }
     file = path.join(file, 'index.html');
     st = await info(file);
   } else if (!st && parts.length && !pathname.endsWith('/')) {
-    file += '.html';
-    st = await info(file);
+    ({ file, st } = await lookup(parts, '.html'));
   }
   if (!st?.isFile()) return send(res, 404, 'Not Found');
   const real = await realpath(file);
