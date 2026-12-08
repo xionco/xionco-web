@@ -10,7 +10,6 @@ on:
     branches: [development]
     # Skip kalau push HANYA menyentuh file yang tidak ikut ke server.
     paths-ignore:
-      - '.github/**'
       - '.claude/**'
       - 'apps/**'
       - 'tools/**'
@@ -38,15 +37,19 @@ jobs:
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Siapkan SSH key
         env:
           SSH_KEY: ${{ secrets.TESTING_SSH_KEY }}
         run: |
           set -euo pipefail
-          [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$BASE_DIR" ] && [ -n "$SSH_KEY" ] \
-            || { echo "::error::Secrets TESTING_* belum lengkap"; exit 1; }
+          MISSING=""
+          [ -n "$SSH_HOST" ] || MISSING="$MISSING TESTING_SSH_HOST"
+          [ -n "$SSH_USER" ] || MISSING="$MISSING TESTING_SSH_USER"
+          [ -n "$BASE_DIR" ] || MISSING="$MISSING TESTING_BASE_DIR"
+          [ -n "$SSH_KEY" ]  || MISSING="$MISSING TESTING_SSH_KEY"
+          [ -z "$MISSING" ] || { echo "::error::Secret kosong:$MISSING"; exit 1; }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
