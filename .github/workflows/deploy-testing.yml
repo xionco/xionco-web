@@ -28,7 +28,7 @@ jobs:
     # Run manual dari branch lain pun tidak boleh men-deploy
     if: github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       SSH_HOST: ${{ secrets.TESTING_SSH_HOST }}
       SSH_PORT: ${{ secrets.TESTING_SSH_PORT }}
@@ -36,9 +36,6 @@ jobs:
       BASE_DIR: ${{ secrets.TESTING_BASE_DIR }}
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v5
-
       - name: Siapkan SSH key
         env:
           SSH_KEY: ${{ secrets.TESTING_SSH_KEY }}
@@ -61,38 +58,48 @@ jobs:
             User $SSH_USER
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes
+            ServerAliveInterval 30
           EOF
 
       # Gerbang: kalau key/user salah, berhenti di sini tanpa mengubah apa pun.
       - name: Cek koneksi SSH
         run: ssh deploy-target 'echo "== SSH OK =="; whoami'
 
-      - name: Pastikan folder tujuan ada
-        run: ssh deploy-target "mkdir -p '$BASE_DIR/testing.xionco.com' '$BASE_DIR/xionco-web-app' '$BASE_DIR/.data'"
-
+      # Server menarik sendiri commit ini dari GitHub (repo public), lalu menyalin secara lokal.
+      # Jauh lebih cepat daripada mengirim file dari runner: hanya perubahan yang diunduh.
       # Daftar yang tidak ditayangkan = .assetsignore (sama dengan Cloudflare).
-      # --checksum: checkout baru selalu punya mtime baru, jadi bandingkan isi.
       # .well-known milik server (verifikasi SSL, tidak bisa ditulis user deploy): tidak disentuh.
-      - name: Rsync situs
+      - name: Tarik kode & aktifkan
         run: |
           set -euo pipefail
-          rsync -rlz --checksum --delete --stats \
-            --exclude-from=.assetsignore \
-            --exclude='/.github' --exclude='/deploy' --exclude='/_headers' --exclude='/.well-known' \
-            ./ "deploy-target:$BASE_DIR/testing.xionco.com/"
-
-      - name: Rsync server
-        run: rsync -rlz --checksum deploy/server.mjs deploy/ecosystem.config.cjs "deploy-target:$BASE_DIR/xionco-web-app/"
-
-      - name: Reload PM2
-        run: |
-          set -euo pipefail
-          ssh deploy-target BASE_DIR="'$BASE_DIR'" 'bash -se' <<'REMOTE'
+          ssh deploy-target BASE_DIR="'$BASE_DIR'" SHA="$GITHUB_SHA" REPOSITORY="$GITHUB_REPOSITORY" 'bash -se' <<'REMOTE'
             set -euo pipefail
+            REPO="$BASE_DIR/xionco-web-repo"
+            SITE="$BASE_DIR/testing.xionco.com"
+            APP="$BASE_DIR/xionco-web-app"
+            mkdir -p "$SITE" "$APP/worker" "$BASE_DIR/.data"
+            [ -d "$REPO/.git" ] || git init -q "$REPO"
+            cd "$REPO"
+
+            echo "== ambil $SHA"
+            git fetch -q --depth 1 "https://github.com/$REPOSITORY.git" "$SHA"
+            git checkout -q -f --detach FETCH_HEAD
+            git clean -qfdx
+
+            echo "== salin situs"
+            rsync -rl --checksum --delete --stats \
+              --exclude-from=.assetsignore \
+              --exclude='/.github' --exclude='/deploy' --exclude='/_headers' --exclude='/.well-known' \
+              ./ "$SITE/"
+
+            echo "== salin server"
+            rsync -rl --checksum deploy/server.mjs deploy/ecosystem.config.cjs "$APP/"
+            rsync -rl --checksum --delete worker/ "$APP/worker/"
+
             export NVM_DIR="$HOME/.nvm"
             . "$NVM_DIR/nvm.sh"
             echo "Node: $(node -v), pm2: $(pm2 -v)"
-            cd "$BASE_DIR/xionco-web-app"
+            cd "$APP"
             pm2 startOrReload ecosystem.config.cjs --update-env
             pm2 save
           REMOTE

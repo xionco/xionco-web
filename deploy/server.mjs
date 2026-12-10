@@ -1,11 +1,12 @@
 /* XIONCO — server situs untuk VPS (pengganti Cloudflare Worker + D1).
-   File statis dari SITE_ROOT, /api/prices disimpan di SQLite di DATA_DIR.
-   Kontrak API sama dengan worker/index.js. Tanpa dependency npm (Node >= 24). */
+   File statis dari SITE_ROOT. /api/* menjalankan worker/index.js apa adanya, dengan D1 diganti SQLite di DATA_DIR,
+   jadi API baru di worker ikut tersedia tanpa mengubah file ini. Tanpa dependency npm (Node >= 24). */
 import { createServer } from 'node:http';
 import { createReadStream, mkdirSync } from 'node:fs';
 import { stat, realpath } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
+import worker from './worker/index.js';
 
 const PORT = Number(process.env.PORT || 3076);
 if (!process.env.SITE_ROOT || !process.env.DATA_DIR) throw new Error('SITE_ROOT dan DATA_DIR wajib diisi');
@@ -17,17 +18,6 @@ const CLOSED = /^(v\d+(-b)?|checkpoints|dist)$/i;
 
 mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'prices.sqlite'));
-db.exec(`
-  CREATE TABLE IF NOT EXISTS price_submit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    sub TEXT NOT NULL, grp TEXT NOT NULL, opt TEXT NOT NULL, ctx TEXT NOT NULL DEFAULT '',
-    price INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
-    label TEXT NOT NULL DEFAULT '', site INTEGER
-  );
-  CREATE INDEX IF NOT EXISTS price_submit_key ON price_submit (sub, grp, opt, ctx);
-`);
-
 /* Sama dengan _headers */
 const BASE_HEADERS = {
   'x-robots-tag': 'noindex',
@@ -53,51 +43,42 @@ function send(res, status, body = '', headers = {}) {
 const json = (res, o, status = 200) =>
   send(res, status, JSON.stringify(o), { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
 
-/* ---------- /api/prices ---------- */
-const ID = /^[A-Za-z0-9_.:-]{1,60}$/;
-const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+/* ---------- /api/* (worker/index.js) ---------- */
+/* Bagian D1 yang dipakai worker: prepare().bind().all()/first()/run() dan batch() */
+const statement = (sql, args = []) => ({
+  bind: (...a) => statement(sql, a),
+  all: async () => ({ results: db.prepare(sql).all(...args) }),
+  first: async () => db.prepare(sql).get(...args) ?? null,
+  run: async () => { db.prepare(sql).run(...args); return { success: true }; }
+});
+const env = {
+  ...process.env,   // META_PIXEL_ID, META_CAPI_TOKEN, ADMIN_KEY dll. — kosong = dummy, sama dengan Cloudflare
+  DB: { prepare: (sql) => statement(sql), batch: async (list) => { for (const s of list) await s.run(); } },
+  ASSETS: { fetch: async () => new Response('Not Found', { status: 404 }) }
+};
+const ctx = { waitUntil: (p) => { p.catch((e) => console.error(e)); } };
 
 function readBody(req, max) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (c) => { size += c.length; if (size <= max) chunks.push(c); });
-    req.on('end', () => resolve(size > max ? null : Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => resolve(size > max ? null : Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
 
-function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  try { return new URL(origin).host === host; } catch { return false; }
-}
-
-async function prices(req, res, url) {
-  if (req.method === 'GET') {
-    if (url.searchParams.get('all')) {
-      return json(res, { ok: true, rows: db.prepare('SELECT * FROM price_submit ORDER BY id LIMIT 20000').all() });
-    }
-    const sub = url.searchParams.get('sub') || '';
-    if (!ID.test(sub)) return json(res, { ok: false, error: 'sub' }, 400);
-    const rows = db.prepare('SELECT * FROM price_submit WHERE id IN (SELECT MAX(id) FROM price_submit WHERE sub = ? GROUP BY grp, opt, ctx)').all(sub);
-    return json(res, { ok: true, rows });
-  }
-  if (req.method === 'POST') {
-    if (!sameOrigin(req)) return json(res, { ok: false, error: 'origin' }, 403);
-    const text = await readBody(req, 32000);
-    if (text === null || text.length > 8000) return json(res, { ok: false, error: 'besar' }, 413);
-    let b; try { b = JSON.parse(text); } catch { return json(res, { ok: false, error: 'json' }, 400); }
-    const price = Number(b.price);
-    if (![b.sub, b.grp, b.opt].every((v) => ID.test(String(v || ''))) || (b.ctx && !ID.test(String(b.ctx)))) return json(res, { ok: false, error: 'kunci' }, 400);
-    if (!Number.isInteger(price) || Math.abs(price) > 1e10) return json(res, { ok: false, error: 'harga' }, 400);
-    const site = Number.isFinite(Number(b.site)) && b.site !== null && b.site !== '' ? Math.round(Number(b.site)) : null;
-    const row = db.prepare('INSERT INTO price_submit (sub, grp, opt, ctx, price, note, name, label, site) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
-      .get(String(b.sub), String(b.grp), String(b.opt), str(b.ctx, 60), price, str(b.note, 2000), str(b.name, 60), str(b.label, 200), site);
-    return json(res, { ok: true, row });
-  }
-  return json(res, { ok: false, error: 'metode' }, 405);
+async function api(req, res) {
+  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req, 128000);
+  if (body === null) return json(res, { ok: false, error: 'besar' }, 413);
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  // IP pengunjung dari nginx (dipakai Conversions API)
+  headers.set('cf-connecting-ip', String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim());
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
+  const r = await worker.fetch(new Request(`http://${host}${req.url}`, { method: req.method, headers, body }), env, ctx);
+  res.writeHead(r.status, { ...BASE_HEADERS, ...Object.fromEntries(r.headers) });
+  res.end(Buffer.from(await r.arrayBuffer()));
 }
 
 /* ---------- file statis ---------- */
@@ -170,7 +151,7 @@ async function serveFile(req, res, url) {
 createServer(async (req, res) => {
   try {
     const url = new URL('http://localhost' + req.url);
-    if (url.pathname === '/api/prices') return await prices(req, res, url);
+    if (url.pathname.startsWith('/api/')) return await api(req, res);
     await serveFile(req, res, url);
   } catch (e) {
     console.error(e);
