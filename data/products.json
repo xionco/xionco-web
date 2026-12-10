@@ -1048,7 +1048,7 @@
       "id": "cameo",
       "cat": "seats",
       "name": "CAMEO",
-      "type": "Sofa · 3 seater",
+      "type": "Sofa Bed",
       "price": 4592000,
       "was": 8802000,
       "from": false,
@@ -1067,9 +1067,9 @@
         {
           "key": "Pet Friendly",
           "label": "Pet Friendly",
-          "group": "",
-          "fabric": "",
-          "hex": null,
+          "group": "Fabric",
+          "fabric": "Pet Friendly",
+          "hex": "#c9c9c6",
           "price": 5700000,
           "was": 10925000,
           "img": "https://hig3141592653.my.id/assets/pridukimage/img-6-1762325830092.png",
@@ -1078,15 +1078,43 @@
         },
         {
           "key": "FB Black",
-          "label": "Fb Black",
-          "group": "",
-          "fabric": "",
-          "hex": null,
+          "label": "Black",
+          "group": "Fabric",
+          "fabric": "FB Black",
+          "hex": "#262b2d",
           "price": 4592000,
           "was": 8802000,
           "img": "https://hig3141592653.my.id/assets/pridukimage/img-7-1762325893380.png",
           "on": true,
           "subs": []
+        },
+        {
+          "key": "FB Kiwi",
+          "label": "Kiwi",
+          "group": "Fabric",
+          "fabric": "FB Kiwi",
+          "hex": "#bca20b",
+          "price": 4592000,
+          "was": 8802000,
+          "img": "https://hig3141592653.my.id/assets/pridukimage/img-7-1762325893380.png",
+          "nophoto": true,
+          "on": false,
+          "subs": [],
+          "auto": "std"
+        },
+        {
+          "key": "FB Mid Grey",
+          "label": "Mid Grey",
+          "group": "Fabric",
+          "fabric": "FB Mid Grey",
+          "hex": "#4e5351",
+          "price": 4592000,
+          "was": 8802000,
+          "img": "https://hig3141592653.my.id/assets/pridukimage/img-7-1762325893380.png",
+          "nophoto": true,
+          "on": false,
+          "subs": [],
+          "auto": "std"
         },
         {
           "key": "Elite-EC01",
@@ -1234,8 +1262,8 @@
       "desc": "Garis bersih, dudukan dalam, kaki baja ramping. Diam, tapi tidak membosankan.",
       "url": "https://xionco.shop/products/cameo-sofa-bed",
       "kats": [
-        "Sofa",
-        "Sofa Bed"
+        "Sofa Bed",
+        "Sofa"
       ],
       "shopId": 66,
       "shopName": "CAMEO - Sofa Bed",
@@ -7944,8 +7972,7 @@
       "shopId": 39,
       "shopName": "EORDE - SOFA SECTIONAL SERIES",
       "bg": "white",
-      "model": "assets/items/eorde/model-ai.glb",
-      "modelRot": 180,
+      "model": "assets/items/eorde/model.glb",
       "sTitle": "Warna kain"
     },
     {
@@ -9166,7 +9193,7 @@
       "shopId": 109,
       "shopName": "ASHARA 34 | SMART BED - ELECTRICAL ADJUSTABLE",
       "bg": "white",
-      "model": "assets/items/ashara/model-ai.glb"
+      "model": "assets/items/ashara/model.glb"
     },
     {
       "status": "aktif",
@@ -9728,7 +9755,7 @@
       "shopId": 144,
       "shopName": "LOPHUS - Bar Stool",
       "bg": "white",
-      "model": "assets/items/lophus-bar-stool/model-ai.glb"
+      "model": "assets/items/lophus-bar-stool/model.glb"
     },
     {
       "status": "aktif",
@@ -10002,7 +10029,7 @@
       "shopId": 204,
       "shopName": "URUZ Sofa Bed",
       "bg": "white",
-      "model": "assets/items/uruz-sofa-bed/model-ai.glb"
+      "model": "assets/items/uruz-sofa-bed/model.glb"
     },
     {
       "status": "aktif",
@@ -10276,7 +10303,7 @@
       "shopId": 228,
       "shopName": "AZEDRA",
       "bg": "white",
-      "model": "assets/items/azedra/model-ai.glb"
+      "model": "assets/items/azedra/model.glb"
     },
     {
       "status": "aktif",
@@ -10550,7 +10577,7 @@
       "shopId": 143,
       "shopName": "BARIONE – 1 Seater",
       "bg": "white",
-      "model": "assets/items/barione-1-seater/model-ai.glb"
+      "model": "assets/items/barione-1-seater/model.glb"
     },
     {
       "status": "aktif",
@@ -10824,7 +10851,7 @@
       "shopId": 194,
       "shopName": "SF2S X58",
       "bg": "white",
-      "model": "assets/items/sf2s-x58/model-ai.glb"
+      "model": "assets/items/sf2s-x58/model.glb"
     },
     {
       "status": "aktif",
@@ -11808,7 +11835,7 @@
       "shopId": 198,
       "shopName": "SF3s 024",
       "bg": "white",
-      "model": "assets/items/sf3s-024/model-ai.glb"
+      "model": "assets/items/sf3s-024/model.glb"
     },
     {
       "status": "aktif",
@@ -12797,7 +12824,7 @@
       "shopId": 205,
       "shopName": "SF3S 142",
       "bg": "white",
-      "model": "assets/items/sf3s-142/model-ai.glb"
+      "model": "assets/items/sf3s-142/model.glb"
     },
     {
       "status": "aktif",
@@ -13345,7 +13372,7 @@
       "shopId": 203,
       "shopName": "SF3S 124",
       "bg": "white",
-      "model": "assets/items/sf3s-124/model-ai.glb"
+      "model": "assets/items/sf3s-124/model.glb"
     },
     {
       "status": "aktif",
@@ -13381,8 +13408,7 @@
       "shopId": 234,
       "shopName": "CAPRA DELUXE 2s",
       "bg": "white",
-      "model": "assets/items/capra-deluxe-2s/model-ai.glb",
-      "modelRot": 180
+      "model": "assets/items/capra-deluxe-2s/model.glb"
     },
     {
       "status": "aktif",
@@ -13994,7 +14020,7 @@
       "shopId": 199,
       "shopName": "SF3S 042",
       "bg": "white",
-      "model": "assets/items/sf3s-042/model-ai.glb"
+      "model": "assets/items/sf3s-042/model.glb"
     },
     {
       "status": "arsip",
@@ -14263,7 +14289,7 @@
       "shopId": 149,
       "shopName": "GUISE - Ottoman",
       "bg": "white",
-      "model": "assets/items/guise-ottoman/model-ai.glb"
+      "model": "assets/items/guise-ottoman/model.glb"
     },
     {
       "status": "aktif",
@@ -14537,7 +14563,7 @@
       "shopId": 200,
       "shopName": "SF3S 027",
       "bg": "white",
-      "model": "assets/items/sf3s-027/model-ai.glb"
+      "model": "assets/items/sf3s-027/model.glb"
     },
     {
       "status": "aktif",
@@ -14573,8 +14599,7 @@
       "shopId": 102,
       "shopName": "AIERU - Wood Dining Stool",
       "bg": "white",
-      "model": "assets/items/aieru-wood-dining-stool/model-ai.glb",
-      "modelRot": 90
+      "model": "assets/items/aieru-wood-dining-stool/model.glb"
     },
     {
       "status": "aktif",
@@ -15041,7 +15066,7 @@
       "shopId": 150,
       "shopName": "GUISE - Storage Bench",
       "bg": "white",
-      "model": "assets/items/guise-storage-bench/model-ai.glb"
+      "model": "assets/items/guise-storage-bench/model.glb"
     },
     {
       "status": "aktif",
@@ -15661,7 +15686,7 @@
       "shopId": 221,
       "shopName": "OXIMA - Side Chair",
       "bg": "white",
-      "model": "assets/items/oxima-side-chair/model-ai.glb"
+      "model": "assets/items/oxima-side-chair/model.glb"
     },
     {
       "status": "aktif",
@@ -15935,7 +15960,7 @@
       "shopId": 214,
       "shopName": "SF3S X74",
       "bg": "white",
-      "model": "assets/items/sf3s-x74/model-ai.glb"
+      "model": "assets/items/sf3s-x74/model.glb"
     },
     {
       "status": "aktif",
@@ -16399,7 +16424,7 @@
       "shopId": 212,
       "shopName": "SF3S X07",
       "bg": "white",
-      "model": "assets/items/sf3s-x07/model-ai.glb"
+      "model": "assets/items/sf3s-x07/model.glb"
     },
     {
       "status": "aktif",
@@ -16462,7 +16487,7 @@
       "shopId": 192,
       "shopName": "STAX Minimalis Stackable Chair",
       "bg": "white",
-      "model": "assets/items/stax-minimalis-stackable-chair/model-ai.glb"
+      "model": "assets/items/stax-minimalis-stackable-chair/model.glb"
     },
     {
       "status": "aktif",
@@ -18155,7 +18180,7 @@
       "shopId": 207,
       "shopName": "SF2S 158",
       "bg": "white",
-      "model": "assets/items/sf2s-158/model-ai.glb"
+      "model": "assets/items/sf2s-158/model.glb"
     },
     {
       "status": "aktif",
@@ -18429,7 +18454,7 @@
       "shopId": 211,
       "shopName": "SF3S X27",
       "bg": "white",
-      "model": "assets/items/sf3s-x27/model-ai.glb"
+      "model": "assets/items/sf3s-x27/model.glb"
     },
     {
       "status": "aktif",
@@ -18465,8 +18490,7 @@
       "shopId": 238,
       "shopName": "CAPRA SIGNATURE 1s",
       "bg": "white",
-      "model": "assets/items/capra-signature-1s/model-ai.glb",
-      "modelRot": -90
+      "model": "assets/items/capra-signature-1s/model.glb"
     },
     {
       "status": "aktif",
@@ -19595,8 +19619,8 @@
       "desc": "EORDE - Sofa Bed / Futon Sleeper | XIONCO\nTermasuk di dalam:\n1 Sofa Bed\n2 Bantal Sandaran",
       "url": "https://xionco.shop/products/eorde-sofa-bed-futon-sleeper-minimalis",
       "kats": [
-        "Sofa",
-        "Sofa Bed"
+        "Sofa Bed",
+        "Sofa"
       ],
       "shopId": 53,
       "shopName": "EORDE - Sofa Bed / Futon Sleeper Minimalis",
@@ -20187,7 +20211,7 @@
       "shopId": 217,
       "shopName": "GUISE Side Chair",
       "bg": "white",
-      "model": "assets/items/guise-side-chair/model-ai.glb"
+      "model": "assets/items/guise-side-chair/model.glb"
     },
     {
       "status": "aktif",
@@ -20223,7 +20247,7 @@
       "shopId": 218,
       "shopName": "UPSLOPE Side Chair",
       "bg": "white",
-      "model": "assets/items/upslope-side-chair/model-ai.glb"
+      "model": "assets/items/upslope-side-chair/model.glb"
     },
     {
       "status": "aktif",
@@ -20938,7 +20962,7 @@
       "shopId": 213,
       "shopName": "SF3S X42",
       "bg": "white",
-      "model": "assets/items/sf3s-x42/model-ai.glb"
+      "model": "assets/items/sf3s-x42/model.glb"
     },
     {
       "status": "aktif",
@@ -21047,8 +21071,7 @@
       "shopId": 154,
       "shopName": "DELUNE Series - SW14",
       "bg": "white",
-      "model": "assets/items/delune-series-sw14/model-ai.glb",
-      "modelRot": -90
+      "model": "assets/items/delune-series-sw14/model.glb"
     },
     {
       "status": "aktif",
@@ -21322,7 +21345,7 @@
       "shopId": 206,
       "shopName": "SF3S 174",
       "bg": "white",
-      "model": "assets/items/sf3s-174/model-ai.glb"
+      "model": "assets/items/sf3s-174/model.glb"
     },
     {
       "status": "aktif",
@@ -21632,7 +21655,7 @@
       "shopId": 216,
       "shopName": "Nora Bludot",
       "bg": "white",
-      "model": "assets/items/nora-bludot/model-ai.glb"
+      "model": "assets/items/nora-bludot/model.glb"
     },
     {
       "status": "aktif",
@@ -21906,7 +21929,7 @@
       "shopId": 191,
       "shopName": "SF3S X24",
       "bg": "white",
-      "model": "assets/items/sf3s-x24/model-ai.glb"
+      "model": "assets/items/sf3s-x24/model.glb"
     },
     {
       "status": "aktif",
@@ -25836,7 +25859,7 @@
       "shopId": 235,
       "shopName": "CAPRA DELUXE 1s",
       "bg": "white",
-      "model": "assets/items/capra-deluxe-1s/model-ai.glb"
+      "model": "assets/items/capra-deluxe-1s/model.glb"
     },
     {
       "status": "aktif",
@@ -25872,7 +25895,7 @@
       "shopId": 237,
       "shopName": "CAPRA SIGNATURE 2s",
       "bg": "white",
-      "model": "assets/items/capra-signature-2s/model-ai.glb"
+      "model": "assets/items/capra-signature-2s/model.glb"
     },
     {
       "status": "aktif",
@@ -26561,7 +26584,7 @@
       "shopId": 85,
       "shopName": "CAPRA DELUXE SERIES",
       "bg": "white",
-      "model": "assets/items/capra-deluxe-ottoman/model-ai.glb",
+      "model": "assets/items/capra-deluxe-ottoman/model.glb",
       "local": true,
       "kats": [
         "Sofa",

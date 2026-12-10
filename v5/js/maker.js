@@ -270,7 +270,12 @@
     var woodHex = (X.find(X.WOOD, c.wood) || X.WOOD[0]).hex;
     var WOOD = function () { return wood(woodHex, 'solid'); };
     var METAL = function () { return metal(X.find(X.METAL, c.metal)); };
-    var LEGM = function () { return /^(conic|pin|openFrame|xmetal)$/.test(c.leg) ? METAL() : c.legFinish === 'same' ? FAB() : c.legFinish === 'metal' || /^(round|hairpin|sled|uSled)$/.test(c.leg) && c.legFinish !== 'wood' ? METAL() : WOOD(); };
+    // C116: bentuk logam (pin, hairpin, sled, rangka U, kerucut, rangka terbuka) selalu logam; bentuk kayu (bubut, bun, slab, X, compass) tidak pernah logam;
+    // selebihnya mengikuti 'Material kaki'. 'Sama dengan badan' pada bench mengikuti bahan dudukan (kain / kayu / rotan).
+    var METAL_LEG = /^(round|hairpin|sled|uSled|conic|openFrame|pin|xmetal)$/, WOOD_LEG = /^(turned|bun|slab|xcampaign|compass)$/;
+    var SAMEM = function () { return c.sub === 'bench' && c.top && c.top !== 'upholstered' ? (c.top === 'rattan' ? cane('#d8bf8f') : WOOD()) : FAB(); };
+    var LEGM = function () { return METAL_LEG.test(c.leg) ? METAL() : c.legFinish === 'same' ? SAMEM() : c.legFinish === 'metal' && !WOOD_LEG.test(c.leg) ? METAL() : WOOD(); };
+    var PLINTHM = function () { return c.legFinish === 'wood' ? WOOD() : c.legFinish === 'same' ? SAMEM() : c.legFinish === 'metal' ? METAL() : dark('#1f1a16'); };
 
     /* ---------------- geometri */
     // UV kotak dalam meter: arah u mengikuti sisi terpanjang (serat kayu searah panjang benda)
@@ -481,18 +486,23 @@
       else if (cap === 'brass') { var kk = Math.tan(10 * Math.PI / 180), d2 = o.dir || [x >= 0 ? 1 : -1, z >= 0 ? 1 : -1], l2 = Math.hypot(d2[0], d2[1]) || 1, hcap = Math.min(.04, hl * .3); var cg = cachedGeo('scap' + [hl, d2[0] / l2, d2[1] / l2].map(function (v) { return v.toFixed(4); }).join(','), function () { return XP.shear(XP.capGeo('splay', hl, hcap).clone(), -d2[0] / l2 * kk, -d2[1] / l2 * kk); }); legMesh(p, cg, brass(), x, yb, z); }
     }
     // kaki/base untuk benda kotak (lebar w, dalam d): mengembalikan tinggi atas base
+    /* C116 aturan dasar pemilik: kaki tidak pernah rata dengan tepi badan. Pusat kaki = tepi badan - (setengah lebar kaki + celah 2-4 cm
+       + geser kaki miring di lantai). "yang penting masuk, tapi jangan sampai terlalu masuk" */
+    var LEG_HALF = { tapered: .022, splay: .021, straight: .02, block: .0375, cylinder: .035, turned: .0235, conic: .02, round: .0075, pin: .0075, hairpin: .025, compass: .02 };
+    function legHalf(type, h) { return type === 'bun' ? Math.min(.065, Math.max(.035, h * .55)) : LEG_HALF[type] || .025; }
+    function legIn(type, h, w, d) { return legHalf(type, h) + Math.max(.02, Math.min(.04, .05 * Math.min(w, d))) + (type === 'splay' ? Math.tan(10 * Math.PI / 180) * h : 0); }
     function baseFor(p, type, w, d, h, mat, o) {
       o = o || {};
       if (type === 'none') return o.y0 || 0;
       if (type === 'plinth') {   // plinth mundur 4 cm; finishing kayu / senada kain / logam / gelap
-        var pm = c.cat === 'kabinet' ? (/^(round|hairpin|sled)$/.test(c.leg) ? METAL() : dark('#1f1a16')) : c.legFinish === 'wood' ? WOOD() : c.legFinish === 'same' ? FAB() : c.legFinish === 'metal' ? METAL() : dark('#1f1a16');
+        var pm = c.cat === 'kabinet' ? (/^(round|hairpin|sled)$/.test(c.leg) ? METAL() : dark('#1f1a16')) : PLINTHM();
         var ins = c.cat === 'kabinet' ? .025 : .04;
         box(p, w - 2 * ins, .07, d - 2 * ins, pm, 0, .035, 0, .004); return .07;
       }
       if (type === 'metalplinth') {
         var mm = metal(X.find(X.METAL, c.metal) || X.METAL[1]);
         box(p, w - .02, .025, d - .02, mm, 0, .0125, 0, .003);
-        box(p, w - .045, .04, d - .045, c.legFinish === 'metal' ? mm : mat || mm, 0, .045, 0, .003);
+        box(p, w - .045, .04, d - .045, mm, 0, .045, 0, .003);   // C116: plinth logam = logam seluruhnya (dulu ikut 'Material kaki' yang tersembunyi)
         return .065;
       }
       if (type === 'floating') { box(p, w - .26, .09, d - .26, dark(), 0, .045, 0, .004); return .09; }
@@ -540,8 +550,7 @@
         [-1, 1].forEach(function (e) { box(p, 2 * ix0, b, b * 1.6, om, 0, .05, e * iz0, .002); box(p, b * 1.6, b, 2 * iz0, om, e * ix0, .05, 0, .002); box(p, 2 * ix0, b, b * 1.6, om, 0, h - b / 2, e * iz0, .002); box(p, b * 1.6, b, 2 * iz0, om, e * ix0, h - b / 2, 0, .002); });
         return h;
       }
-      var ix = w / 2 - (o.inset || .06), iz = d / 2 - (o.inset || .06), bun = type === 'bun';
-      if (bun) { ix = w / 2 - Math.max(o.inset || 0, .07); iz = d / 2 - Math.max(o.inset || 0, .07); }
+      var ins = Math.max(o.inset || 0, legIn(type, h, w, d)), ix = w / 2 - ins, iz = d / 2 - ins;
       [[-ix, -iz], [ix, -iz], [-ix, iz], [ix, iz]].forEach(function (q) { leg(p, type, q[0], q[1], h, mat, 0, { dir: [q[0], q[1]], square: o.square }); });
       if (w > 2.1 && !o.noMid) { leg(p, type, 0, -iz, h, mat, 0, { dir: [0, -1], square: o.square }); leg(p, type, 0, iz, h, mat, 0, { dir: [0, 1], square: o.square }); }
       return h;
@@ -1499,8 +1508,9 @@
       if (ex.indexOf('ottoman') >= 0) {   // ottoman pasangan: mewarisi base / rangka kursi
         var gO = new T.Group(), ow = Math.min(W * .72, .7), od = .45, oy, oh;
         if (sh === 'woodframe') {
-          var Wd = WOOD(), oh2 = o.SH - .1; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { mesh(XP.bar([q[0] * (ow / 2 - .03), 0, q[1] * (od / 2 - .03)], [q[0] * (ow / 2 - .03), oh2 - .01, q[1] * (od / 2 - .03)], .03, .03, .006, { w1: .04, t1: .04 }), Wd, gO, false); });
-          [-1, 1].forEach(function (e) { box(gO, ow - .02, .05, .03, Wd, 0, oh2 - .025, e * (od / 2 - .03), .006); box(gO, .03, .05, od - .06, Wd, e * (ow / 2 - .03), oh2 - .025, 0, .006); });
+          var Wd = WOOD(), oh2 = o.SH - .1, fw = ow - .05, fd = od - .05;   // C116: rangka 2,5 cm masuk dari bantal
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { mesh(XP.bar([q[0] * (fw / 2 - .03), 0, q[1] * (fd / 2 - .03)], [q[0] * (fw / 2 - .03), oh2 - .01, q[1] * (fd / 2 - .03)], .03, .03, .006, { w1: .04, t1: .04 }), Wd, gO, false); });
+          [-1, 1].forEach(function (e) { box(gO, fw - .02, .05, .03, Wd, 0, oh2 - .025, e * (fd / 2 - .03), .006); box(gO, .03, .05, fd - .06, Wd, e * (fw / 2 - .03), oh2 - .025, 0, .006); });
           cushion(gO, ow - .02, o.SH - .02 - oh2, od - .02, F, 0, oh2 + (o.SH - .02 - oh2) / 2, 0, { r: .03, cr: .006, st: o.st });
         } else {
           oy = baseFor(gO, base !== 'legs' ? 'plinth' : o.leg, ow, od, o.legH, o.legM); oh = o.SH - .02 - oy;
@@ -1562,7 +1572,7 @@
         var geoF = function (h, rt, cr) { return ring ? ringGeo(Ri, Ro, h, rt, cr) : puckGeo(Ro, h, rt, cr); };
         if (hidden) {
           y0 = c.leg === 'floating' ? .09 : c.leg === 'metalplinth' ? .065 : .07;
-          var pm = c.leg === 'floating' ? dark() : c.leg === 'metalplinth' ? metal(X.find(X.METAL, c.metal) || X.METAL[1]) : c.legFinish === 'wood' ? WOOD() : dark('#1f1a16'), ins = c.leg === 'floating' ? D * .3 : .02;
+          var pm = c.leg === 'floating' ? dark() : c.leg === 'metalplinth' ? metal(X.find(X.METAL, c.metal) || X.METAL[1]) : PLINTHM(), ins = c.leg === 'floating' ? D * .3 : .02;
           mesh(ring ? ringGeo(Ri + ins, Ro - ins, y0, .003, 0) : puckGeo(Ro - (c.leg === 'floating' ? Ro * .4 : .02), y0, .003, 0), pm, root);
         } else {
           y0 = lh;
@@ -1595,7 +1605,7 @@
       feet = [];
       if (shaped) {   // kaki di dalam garis luar oval / organik
         var ixs = sh === 'oval' ? Math.max(.05, len / 2 - D / 2) : len * .36, izs = D * .26;
-        if (hidden) { slab(g, benchShape(sh, len - .1, D - .1), .07, c.legFinish === 'wood' ? WOOD() : dark('#1f1a16'), 0, .004); y0 = .07; }
+        if (hidden) { slab(g, benchShape(sh, len - .1, D - .1), .07, PLINTHM(), 0, .004); y0 = .07; }
         else if (c.leg === 'slab') { [-1, 1].forEach(function (s) { box(g, .04, lh2, D * .6, legM, s * ixs, lh2 / 2, 0, .006); }); y0 = lh2; }
         else { [[-ixs, -izs], [ixs, -izs], [-ixs, izs], [ixs, izs]].forEach(function (q) { leg(g, c.leg === 'sled' || c.leg === 'uSled' ? 'pin' : c.leg, q[0], q[1], lh2, legM, 0, { dir: [q[0], q[1]] }); }); y0 = lh2; }
       } else y0 = hidden ? baseFor(g, c.leg, len, D, 0, legM) : baseFor(g, c.leg, len, D, lh2, legM);
@@ -1681,7 +1691,7 @@
       if (/^(wishbone|spindle|bentwood|ladder)$/.test(back)) { legM = Wd; backM = Wd; metalF = false; }
       legCap = tr.indexOf('brassCap') >= 0 ? 'brass' : null;
       var crn = cu === 'none' || woven ? 0 : .007, sT = back === 'shell' ? .02 + (cu !== 'none' && !woven ? .024 : 0) : cu === 'none' || woven ? .03 : cu === 'pad' ? .057 : full ? .08 : .06, ys0 = SH - sT - crn;
-      var Ws = W - (arms || aS === 'hoop' ? .08 : aS === 'tub' ? .1 : 0), lr = metalF ? .011 : .015, ix = Ws / 2 - .022, izF = D / 2 - .035, sb = curvedB ? .04 : 0;
+      var Ws = W - (arms || aS === 'hoop' ? .08 : aS === 'tub' ? .1 : 0), lr = metalF ? .011 : .015, ix = Ws / 2 - .045, izF = D / 2 - .055, sb = curvedB ? .04 : 0;   // C116: kaki 2,5-3 cm masuk dari tepi dudukan
       var zRf = -D / 2 + (/^(sled|x|cantilever)$/.test(c.leg) ? .011 : noPosts || /^(wishbone|bolsterRail|bentwood|hoop)$/.test(back) ? .016 : .03), zR = -D / 2 + .075 + sb, zTop = -D / 2 + (curvedB ? .002 : .016) + sb, px = W / 2 - (arms ? .014 : .025), apH = metalF ? .03 : .065, yA = ys0 - apH;
       var zRo = zR;
       if (roundS) { var dS0 = D / 2 - .005 - (zR - .012), zS0 = (D / 2 - .005 + zR - .012) / 2, R0 = Math.min(Ws, dS0 + .03) / 2; zR = zS0 - R0 * .8; zRf = -D / 2 + .016; ix = R0 * .56; izF = zS0 + R0 * .6; zTop = Math.min(zTop, zR - .05); }   // dudukan bulat: kaki & tiang di dalam lingkaran
@@ -1716,7 +1726,7 @@
       if (lg !== 'tulip') {
         if (full) box(root, Ws - .006, apH + .004, dS - .006, F, 0, yA + apH / 2, zSc, .012);
         else if (roundS) { var ra = mesh(ringGeo(Math.min(Ws, dS) / 2 - .05, Math.min(Ws, dS) / 2 - .02, apH, .004, 0), legM, root); ra.position.set(0, yA, zSc); ra.scale.z = dS / Ws; }
-        else { box(root, Ws - .03, apH, .02, legM, 0, yA + apH / 2, izF, .004); box(root, Ws - .03, apH, .02, legM, 0, yA + apH / 2, zR, .004); [-1, 1].forEach(function (s) { box(root, .02, apH, izF - zR, legM, s * (Ws / 2 - .025), yA + apH / 2, (izF + zR) / 2, .004); }); }
+        else { box(root, 2 * ix + .02, apH, .02, legM, 0, yA + apH / 2, izF, .004); box(root, 2 * ix + .02, apH, .02, legM, 0, yA + apH / 2, zR, .004); [-1, 1].forEach(function (s) { box(root, .02, apH, izF - zR, legM, s * ix, yA + apH / 2, (izF + zR) / 2, .004); }); }
       }
       // palang kaki: H atau keliling
       var st2 = c.stretcher || 'none';
@@ -1852,13 +1862,15 @@
     function stool() {
       var W = cm(c.w, 42), H = cm(c.h, 75), F = FAB(), F2 = FAB2(), Wd = WOOD(), r = W / 2, tr = c.trim || [];
       var frame = c.frame || 'metal', LM = frame === 'metal' ? METAL() : Wd, low = c.height === 'low' || H < .52;
-      var FR = c.footrestFinish === 'brass' ? brass() : c.footrestFinish === 'black' ? metal({ id: 'blk', hex: '#1b1a19', rough: .35 }) : frame === 'mix' ? METAL() : LM;
+      if (frame === 'mix') frame = 'wood';
+      var FR = c.footrestFinish === 'brass' ? brass() : c.footrestFinish === 'metal' || c.footrestFinish === 'black' || c.frame === 'mix' ? METAL() : LM;
       var cu = c.cushion || 'pad', st = cu === 'none' || cu === 'cord' ? .035 : cu === 'full' ? .085 : .07, sw = c.swivel || 'no', shp = c.seatShape || 'round', sad = shp === 'saddle', drum = shp === 'drum';
       if (drum && cu !== 'none' && cu !== 'cord') st = .11;
       var crn = cu === 'none' || cu === 'cord' || sad ? 0 : shp === 'square' ? .008 : cu === 'full' ? .0096 : .008;
       var base = c.base || 'legs'; if (frame === 'wood' && /^(pedestal|sled|tubular)$/.test(base)) base = 'legs';
       var y1 = H - st - crn, frm = sw !== 'no' && !/^(pedestal|flared)$/.test(base) ? .012 : 0, under = y1 - (sw !== 'no' ? .02 : 0);
       var woodL = frame !== 'metal', lt = woodL ? .6 : .62, lb = woodL ? .74 : .72, ft0 = .008, yf = Math.max(.16, H - .30);
+      if (shp !== 'square') lt = Math.min(lt, (r - .025 - (woodL ? .017 : .012)) / (r * Math.SQRT2));   // C116: kaki masuk dari tepi dudukan bulat
       var fr = low ? 'none' : (c.footrest || 'ring'); if (/^(pedestal|flared)$/.test(base) && !/^(ring|none)$/.test(fr)) fr = 'ring';
       var legPts = function (y) {
         if (base === 'sled' || base === 'tubular') { var ts = Math.max(0, Math.min(1, (y - .009) / (under - frm - .009))), zz = r * (.74 - .24 * ts); return [[-r * .66, -zz], [r * .66, -zz], [-r * .66, zz], [r * .66, zz]]; }
@@ -1949,7 +1961,7 @@
         legCap = null; return;
       }
       if (cons === 'onFrame') {   // bantal di atas rangka (ottoman/07, 13): rangka kayu/besi dengan apron, bantal tebal di atas
-        var fH = Math.max(.16, Math.min(H - .12, lh + .1)), cuH = H - fH, fm = /^(conic|round|openFrame)$/.test(leg0) ? METAL() : LEGM();
+        var fH = Math.max(.16, Math.min(H - .12, lh + .1)), cuH = H - fH, fm = LEGM();
         var yb = rnd2 ? baseFor(root, leg0 === 'openFrame' ? 'tapered' : leg0, W * .78, D * .78, fH - .05, fm) : baseFor(root, leg0, W, D, /^(xcampaign|xmetal|openFrame)$/.test(leg0) ? fH : fH - .05, fm, { inset: .035 });
         if (rnd2) { var ap = mesh(ringGeo(W / 2 - .03, W / 2, .05, .004, 0), fm, root); ap.position.y = fH - .05; ap.scale.z = D / W; var pd2 = mesh(puckGeo(W / 2 - .02, .03, .002, 0), fm, root); pd2.position.y = fH - .05; pd2.scale.z = D / W; }
         else if (leg0 !== 'openFrame' && leg0 !== 'xcampaign') { [-1, 1].forEach(function (e) { box(root, W, .05, .03, fm, 0, fH - .025, e * (D / 2 - .015), .006); box(root, .03, .05, D - .06, fm, e * (W / 2 - .015), fH - .025, 0, .006); }); box(root, W - .06, .05, D - .06, fm, 0, fH - .025, 0, .003); }
@@ -1961,8 +1973,8 @@
       }
       if (hidden && rnd2) {
         var ph = leg0 === 'floating' ? .09 : leg0 === 'metalplinth' ? .065 : .07, pr = leg0 === 'floating' ? W * .32 : W / 2 - .025;
-        if (leg0 === 'metalplinth') { var mm = metal(X.find(X.METAL, c.metal) || X.METAL[1]); cyl(root, pr, pr, .025, mm, 0, .0125, 0, 48).scale.z = D / W; cyl(root, pr - .012, pr - .012, .04, c.legFinish === 'metal' ? mm : legM, 0, .045, 0, 48).scale.z = D / W; }
-        else cyl(root, pr, pr, ph, leg0 === 'floating' ? dark() : c.legFinish === 'wood' ? WOOD() : dark('#1f1a16'), 0, ph / 2, 0, 48).scale.z = D / W;
+        if (leg0 === 'metalplinth') { var mm = metal(X.find(X.METAL, c.metal) || X.METAL[1]); cyl(root, pr, pr, .025, mm, 0, .0125, 0, 48).scale.z = D / W; cyl(root, pr - .012, pr - .012, .04, mm, 0, .045, 0, 48).scale.z = D / W; }
+        else cyl(root, pr, pr, ph, leg0 === 'floating' ? dark() : PLINTHM(), 0, ph / 2, 0, 48).scale.z = D / W;
         y0 = ph;
       } else if (hidden) y0 = baseFor(root, leg0, W, D, 0, legM);
       else y0 = baseFor(root, leg0, rnd2 ? W * .78 : W, rnd2 ? D * .78 : D, lh, legM);

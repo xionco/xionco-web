@@ -1,6 +1,707 @@
 {
-  "app": "XIONCO",
-  "kind": "pricing",
-  "updated": null,
-  "pricing": {}
+ "app": "XIONCO",
+ "kind": "pricing",
+ "updated": "2026-12-03T07:47:16.023Z",
+ "note": "C118: harga Customize sofa dari isian tim /pricesubmit (6–16 Nov 2026). opts = tambahan tetap; mats = faktor kain (dikalibrasi pada sofa 3 dudukan 220 cm); each = per buah.",
+ "pricing": {
+  "global": {},
+  "subs": {
+   "kursi.sofa": {
+    "opts": {
+     "arm.slope": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.rolled": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.shelter": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.flared": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.panel": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.none": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.english": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.scroll": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.pillow": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.wood": {
+      "f": 1,
+      "add": 1200000
+     },
+     "arm.cane": {
+      "f": 1,
+      "add": 2200000
+     },
+     "back.pillow": {
+      "f": 1,
+      "add": 800000
+     },
+     "back.cushion": {
+      "f": 1,
+      "add": 800000
+     },
+     "back.low": {
+      "f": 1,
+      "add": 0
+     },
+     "back.camel": {
+      "f": 1,
+      "add": 400000
+     },
+     "back.scallop": {
+      "f": 1,
+      "add": 1100000
+     },
+     "back.wavy": {
+      "f": 1,
+      "add": 400000
+     },
+     "leg.block": {
+      "f": 1,
+      "add": 120000
+     },
+     "leg.round": {
+      "f": 1,
+      "add": 120000
+     },
+     "leg.hairpin": {
+      "f": 1,
+      "add": 240000
+     },
+     "leg.sled": {
+      "f": 1,
+      "add": 360000
+     },
+     "leg.plinth": {
+      "f": 1,
+      "add": 0
+     },
+     "leg.floating": {
+      "f": 1,
+      "add": 0
+     },
+     "leg.turned": {
+      "f": 1,
+      "add": 240000
+     },
+     "leg.bun": {
+      "f": 1,
+      "add": 500000
+     },
+     "leg.cylinder": {
+      "f": 1,
+      "add": 0
+     },
+     "leg.conic": {
+      "f": 1,
+      "add": 120000
+     },
+     "leg.splay": {
+      "f": 1,
+      "add": 0
+     },
+     "leg.skirt": {
+      "f": 1,
+      "add": 360000
+     },
+     "seatC.bench": {
+      "f": 1,
+      "add": 0
+     },
+     "seatC.split": {
+      "f": 1,
+      "add": 0
+     },
+     "seatC.tight": {
+      "f": 1,
+      "add": 0
+     },
+     "seatTuft.biscuit": {
+      "f": 1,
+      "add": 0
+     },
+     "fill.hd": {
+      "f": 1,
+      "add": 800000
+     },
+     "fill.foam": {
+      "f": 1,
+      "add": 0
+     },
+     "firm.soft": {
+      "f": 1,
+      "add": 800000
+     },
+     "firm.medium": {
+      "f": 1,
+      "add": 0
+     },
+     "firm.firm": {
+      "f": 1,
+      "add": 800000
+     },
+     "stitch.piping": {
+      "f": 1,
+      "add": 450000
+     },
+     "stitch.double": {
+      "f": 1,
+      "add": 450000
+     },
+     "stitch.contrast": {
+      "f": 1,
+      "add": 0
+     },
+     "trim.brassCap": {
+      "f": 1,
+      "add": 150000
+     },
+     "trim.nailhead": {
+      "f": 1,
+      "add": 900000
+     },
+     "extras.storage": {
+      "f": 1,
+      "add": 1200000
+     },
+     "extras.usb": {
+      "f": 1,
+      "add": 150000
+     },
+     "leg.straight": {
+      "f": 1,
+      "add": 0
+     },
+     "shape.lkiri": {
+      "f": 1,
+      "add": 2900000
+     },
+     "shape.lkanan": {
+      "f": 1,
+      "add": 2900000
+     },
+     "shape.u": {
+      "f": 1,
+      "add": 5800000
+     },
+     "shape.chaisekiri": {
+      "f": 1,
+      "add": 2600000
+     },
+     "shape.chaisekanan": {
+      "f": 1,
+      "add": 2600000
+     },
+     "shape.curved": {
+      "f": 1,
+      "add": 700000
+     },
+     "shape.serpentine": {
+      "f": 1,
+      "add": 700000
+     },
+     "backTuft.channelV": {
+      "f": 1,
+      "add": 650000
+     },
+     "backTuft.biscuit": {
+      "f": 1,
+      "add": 650000
+     },
+     "backTuft.diamond": {
+      "f": 1,
+      "add": 900000
+     },
+     "seatTuft.plain": {
+      "f": 1,
+      "add": 0
+     },
+     "stitch.clean": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.track": {
+      "f": 1,
+      "add": 0
+     },
+     "back.tight": {
+      "f": 1,
+      "add": 0
+     },
+     "trim.woodEnd": {
+      "f": 1,
+      "add": 1100000
+     },
+     "trim.brassBand": {
+      "f": 1,
+      "add": 350000
+     },
+     "trim.twoTone": {
+      "f": 1,
+      "add": 300000
+     },
+     "extras.storageOttoman": {
+      "f": 1,
+      "add": 1300000
+     },
+     "extras.console": {
+      "f": 1,
+      "add": 1400000
+     },
+     "extras.cupholder": {
+      "f": 1,
+      "add": 200000
+     },
+     "shape.lurus": {
+      "f": 1,
+      "add": 0
+     },
+     "frame.upholstered": {
+      "f": 1,
+      "add": 0
+     },
+     "backTuft.plain": {
+      "f": 1,
+      "add": 0
+     },
+     "leg.tapered": {
+      "f": 1,
+      "add": 0
+     },
+     "frame.woodExposed": {
+      "f": 1,
+      "add": 1200000
+     },
+     "seats.2": {
+      "f": 1,
+      "add": 0
+     },
+     "seats.2.5": {
+      "f": 1,
+      "add": 0
+     },
+     "seats.3": {
+      "f": 1,
+      "add": 0
+     },
+     "seats.4": {
+      "f": 1,
+      "add": 0
+     },
+     "seats.5": {
+      "f": 1,
+      "add": 0
+     },
+     "frame.woodPlatform": {
+      "f": 1.0824,
+      "add": 0
+     },
+     "frame.metal": {
+      "f": 1.1648,
+      "add": 0
+     },
+     "wood.mindi": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.sungkai": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.oak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.walnut": {
+      "f": 1,
+      "add": 0
+     },
+     "wood.teak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ash": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.mahogany": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ebony": {
+      "f": 1,
+      "add": 150000
+     }
+    },
+    "per10": {},
+    "each": {
+     "pillows": 225000,
+     "bolsters": 250000
+    },
+    "base": 5460000
+   },
+   "kursi.armchair": {
+    "opts": {
+     "arm.slope": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.track": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.rolled": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.flared": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.shelter": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.panel": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.none": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.wood": {
+      "f": 1,
+      "add": 1200000
+     },
+     "arm.cane": {
+      "f": 1,
+      "add": 2200000
+     },
+     "arm.english": {
+      "f": 1,
+      "add": 600000
+     },
+     "arm.pillow": {
+      "f": 1,
+      "add": 0
+     },
+     "shape.standar": {
+      "f": 1,
+      "add": 0
+     },
+     "shape.wingback": {
+      "f": 1,
+      "add": 1300000
+     },
+     "shape.barrel": {
+      "f": 1,
+      "add": 700000
+     },
+     "shape.lounge": {
+      "f": 1,
+      "add": 0
+     },
+     "shape.woodframe": {
+      "f": 1,
+      "add": 0
+     },
+     "shape.slipper": {
+      "f": 1,
+      "add": 0
+     },
+     "base.legs": {
+      "f": 1,
+      "add": 0
+     },
+     "arm.woodSide": {
+      "f": 1,
+      "add": 800000
+     },
+     "back.cushion": {
+      "f": 1,
+      "add": 600000
+     },
+     "back.low": {
+      "f": 1,
+      "add": 0
+     },
+     "back.tight": {
+      "f": 1,
+      "add": 0
+     },
+     "back.cane": {
+      "f": 1,
+      "add": 350000
+     },
+     "backTuft.biscuit": {
+      "f": 1,
+      "add": 250000
+     },
+     "backTuft.diamond": {
+      "f": 1,
+      "add": 350000
+     },
+     "backTuft.plain": {
+      "f": 1,
+      "add": 0
+     },
+     "firm.soft": {
+      "f": 1,
+      "add": 350000
+     },
+     "firm.firm": {
+      "f": 1,
+      "add": 350000
+     },
+     "firm.medium": {
+      "f": 1,
+      "add": 0
+     },
+     "trim.nailhead": {
+      "f": 1,
+      "add": 300000
+     },
+     "trim.brassCap": {
+      "f": 1,
+      "add": 900000
+     },
+     "trim.woodEnd": {
+      "f": 1,
+      "add": 300000
+     },
+     "trim.brassBand": {
+      "f": 1,
+      "add": 350000
+     },
+     "trim.twoTone": {
+      "f": 1,
+      "add": 300000
+     },
+     "extras.ottoman": {
+      "f": 1,
+      "add": 1300000
+     },
+     "wood.mindi": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.sungkai": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.oak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.walnut": {
+      "f": 1,
+      "add": 0
+     },
+     "wood.teak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ash": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.mahogany": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ebony": {
+      "f": 1,
+      "add": 150000
+     }
+    },
+    "per10": {},
+    "each": {},
+    "base": 3181000
+   },
+   "kursi.chaise": {
+    "opts": {
+     "form.onearmL": {
+      "f": 1,
+      "add": 0
+     },
+     "form.onearmR": {
+      "f": 1,
+      "add": 0
+     },
+     "form.armless": {
+      "f": 1,
+      "add": -600000
+     },
+     "back.end": {
+      "f": 1,
+      "add": 0
+     },
+     "form.daybed": {
+      "f": 1,
+      "add": 0
+     },
+     "base.tapered": {
+      "f": 1,
+      "add": 0
+     },
+     "base.pin": {
+      "f": 1,
+      "add": 500000
+     },
+     "base.platform": {
+      "f": 1,
+      "add": 350000
+     },
+     "base.barFrame": {
+      "f": 1,
+      "add": 850000
+     },
+     "base.woodFrame": {
+      "f": 1,
+      "add": 600000
+     },
+     "back.none": {
+      "f": 1,
+      "add": -350000
+     },
+     "back.side": {
+      "f": 1,
+      "add": 250000
+     },
+     "top.biscuit": {
+      "f": 1,
+      "add": 400000
+     },
+     "top.plain": {
+      "f": 1,
+      "add": 0
+     },
+     "stitch.double": {
+      "f": 1,
+      "add": 0
+     },
+     "stitch.contrast": {
+      "f": 1,
+      "add": 0
+     },
+     "stitch.piping": {
+      "f": 1,
+      "add": 0
+     },
+     "stitch.clean": {
+      "f": 1,
+      "add": 0
+     },
+     "headrest.yes": {
+      "f": 1,
+      "add": 350000
+     },
+     "headrest.no": {
+      "f": 1,
+      "add": 0
+     },
+     "trim.nailhead": {
+      "f": 1,
+      "add": 150000
+     },
+     "trim.brassBand": {
+      "f": 1,
+      "add": 300000
+     },
+     "trim.twoTone": {
+      "f": 1,
+      "add": 300000
+     },
+     "wood.mindi": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.sungkai": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.oak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.walnut": {
+      "f": 1,
+      "add": 0
+     },
+     "wood.teak": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ash": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.mahogany": {
+      "f": 1,
+      "add": 150000
+     },
+     "wood.ebony": {
+      "f": 1,
+      "add": 150000
+     }
+    },
+    "per10": {},
+    "each": {
+     "bolsters": 350000
+    },
+    "base": 4600000
+   }
+  },
+  "mats": {
+   "uph.cherokee": {
+    "f": 1.0806,
+    "add": 0
+   },
+   "uph.boucle": {
+    "f": 1.0806,
+    "add": 0
+   },
+   "uph.velvet": {
+    "f": 1.0806,
+    "add": 0
+   },
+   "uph.pet": {
+    "f": 1.2418,
+    "add": 0
+   },
+   "uph.leather": {
+    "f": 4.4249,
+    "add": 0
+   },
+   "uph.linen": {
+    "f": 1,
+    "add": 0
+   },
+   "uph.chenille": {
+    "f": 1,
+    "add": 0
+   }
+  }
+ }
 }

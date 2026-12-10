@@ -6,6 +6,9 @@
 window.XV = window.XV || {};
 
 XV.WA = '6282240408055';                       // WhatsApp resmi (xionco.com)
+/* Pengukuran iklan (Ledger Confirmed 1, 17 Nov): pixelId = ID dataset/Pixel Meta — DUMMY (kosong) sampai pemilik mengisi.
+   Kosong: Pixel tidak dimuat; sumber & event tetap tercatat di server sendiri (js/track.js → /api/t). */
+XV.TRACK = { pixelId: '', days: 60 };
 XV.SHOP = 'https://xionco.shop/';
 XV.IMG = 'https://www.xionco.com/wp-content/uploads/';
 

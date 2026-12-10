@@ -19,6 +19,7 @@ SPEC = {   # kunci: (nama, hex, metal, rough, role, alpha)
     'cream': ('cat krem gloss', '#cbbfb5', 0, .25, 'baked', 1), 'grey': ('cat abu', '#8c8d8e', 0, .6, 'baked', 1), 'dark': ('cat abu gelap', '#3a3b3d', 0, .45, 'baked', 1),
     'white': ('cat putih gloss', '#f0efec', 0, .2, 'baked', 1), 'green': ('cat hijau tua', '#3b4a49', 0, .65, 'baked', 1), 'fabric': ('kain linen', '#c4b8a6', 0, .9, 'fabric', 1),
     'marble': ('marmer putih', '#e9e6e1', 0, .25, 'baked', 1), 'led': ('led strip', '#fff1dc', 0, .5, 'baked', 1),
+    'wirewhite': ('kawat putih', '#ecebe8', .2, .35, 'baked', 1), 'wireblack': ('kawat hitam', '#1c1c1c', .3, .5, 'baked', 1), 'wiregrey': ('kawat abu', '#8d8e8f', .3, .45, 'baked', 1),
 }
 LIBSCALE = {'fabric-linen': .45, 'fabric-boucle': .35, 'fabric-velvet': .45, 'leather-faux': .5}
 def libmat(k):
@@ -38,7 +39,7 @@ def libmat(k):
         nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = .6; nt.links.new(n.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
     b.inputs['Metallic'].default_value = 0; b.inputs['Roughness'].default_value = .68 if 'leather' in setname else .92
     m['role'] = role; m['lib'] = setname; m['uvs'] = LIBSCALE.get(setname, .5); MATS[k] = m; return m
-WOODLIB = {'walnut': ('wood-walnut', '#673e2f', .75, 'gelap')}   # kayu bertekstur pustaka (sama dengan finish.py WOOD_DARK)
+WOODLIB = {'ash': ('wood-ash', '#b89a74', .65, 'terang'), 'walnut': ('wood-walnut', '#673e2f', .75, 'gelap'), 'walnut-bar': ('wood-walnut', '#93623f', 1.35, 'gelap')}   # walnut-bar: serat lebih terlihat (LOPHUS bar, foto toko: walnut sedang berserat jelas)   # kayu bertekstur pustaka (sama dengan finish.py WOOD_DARK)
 def woodlib(k):
     import numpy as np
     setname, hx, ctr, cls = WOODLIB[k]; d = os.path.join(os.path.abspath(root), 'assets', 'library', 'textures', setname)
@@ -454,14 +455,20 @@ def astral_ottoman():   # kubus 55 × 55 × 40, piping putih keliling ±1/3 ting
     box(-S / 2, S / 2, -S / 2, S / 2, lg, H, ASTRAL_SKIN, bev=.018)
     z = lg + .07; e = S / 2 + .0035
     piping_loop([(-e, -e, z), (e, -e, z), (e, e, z), (-e, e, z)])
-def geom(top='white'):   # daun 160 × 80 × 2,5 + dua kuda-kuda kawat segitiga
+def geom(top='white', frame=None):   # C114 · daun 160 x 80 x 2,5 + dua kaki kawat SEGITIGA mengikuti foto toko (02/05):
+    # tiap kaki = bubungan di bawah daun (depan-belakang) + segitiga di lantai (dua sudut depan berjauhan, satu sudut belakang
+    # bergeser ke luar meja) + 4 kawat miring: depan->2 sudut depan (dari depan tampak segitiga), belakang->sudut belakang &
+    # sudut depan dalam (garis dalam bersilang). Kaki kanan = cermin kaki kiri. Rangka & daun material terpisah (varian Frame x Top).
     W, D, H, th, r = 1.6, .8, .75, .025, .006
     box(-W / 2, W / 2, -D / 2, D / 2, H - th, H, top, bev=.002)
-    wire = 'white' if top == 'white' else 'black'
-    for cx in (-.5, .5):
-        a, b, c = V((cx - .17, -.28, 0)), V((cx + .17, -.28, 0)), V((cx, -.28, H - th))
-        a2, b2, c2 = V((cx - .17, .28, 0)), V((cx + .17, .28, 0)), V((cx, .28, H - th))
-        for p, q in ((a, c), (b, c), (a, b), (a2, c2), (b2, c2), (a2, b2), (c, c2), (a, b2), (b, a2), (a, a2), (b, b2)):
+    wire = {'white': 'wirewhite', 'grey': 'wiregrey', 'black': 'wireblack'}[frame or ('white' if top == 'white' else 'black')]
+    zt, dy, hw, fy, by, bx_ = H - th, .27, .19, .29, .27, .09
+    for sx in (-1, 1):
+        cx = sx * .5
+        Q, P = V((cx, -dy, zt)), V((cx, dy, zt))                                # bubungan: depan / belakang
+        F1, F2 = V((cx - sx * hw, -fy, 0)), V((cx + sx * hw, -fy, 0))          # dua sudut depan (F1 = sisi luar meja)
+        F3 = V((cx - sx * bx_, by, 0))                                          # sudut belakang, bergeser ke luar
+        for p, q in ((Q, F1), (Q, F2), (P, F3), (P, F2), (F1, F2), (F2, F3), (F3, F1), (P, Q)):
             tubepath([p, q], r, wire, 8)
 def scandus():   # daun HPL oak 180 × 90 × 3 + kaki U besi hitam 8 × 4
     W, D, H, th = 1.8, .9, .75, .03
@@ -554,7 +561,7 @@ def sf101(n):
 BUILD.update({'syme': lambda: syme('Signature'), 'syme|prestige': lambda: syme('Prestige'), 'gliza-tv-cabinet-stand': gliza})
 BUILD.update({
     'astral': astral, 'astral-ottoman': astral_ottoman,
-    'geom': lambda: geom('white'), 'geom|hitam': lambda: geom('blackpanel'), 'geom|abu-abu': lambda: geom('grey'),
+    'geom': lambda: geom('white', 'white'), 'geom|white-white': lambda: geom('white', 'white'), 'geom|white-grey': lambda: geom('grey', 'white'), 'geom|white-black': lambda: geom('blackpanel', 'white'), 'geom|grey-white': lambda: geom('white', 'grey'), 'geom|grey-grey': lambda: geom('grey', 'grey'), 'geom|grey-black': lambda: geom('blackpanel', 'grey'), 'geom|black-white': lambda: geom('white', 'black'), 'geom|black-grey': lambda: geom('grey', 'black'), 'geom|black-black': lambda: geom('blackpanel', 'black'),   # C114: varian Frame x Top (9 kombinasi)
     'scandus-dining-table': scandus,
     'vazratrack': lambda: vazratrack(1.0, 4), 'vazratrack|pw-50-cm': lambda: vazratrack(.5, 2), 'vazratrack|pws-usb': lambda: vazra_puck('usb'), 'vazratrack|pws-eu': lambda: vazra_puck('eu'),
     'vazratrack|rail-100': lambda: vazratrack(1.0, 0), 'vazratrack|rail-50': lambda: vazratrack(.5, 0),   # C77: rel tanpa soket — soket dipasang di panggung sesuai jumlah PWS EU / USB
@@ -671,15 +678,15 @@ def qaztac():   # 55 × 40 × 50 · rangka baja hitam pipa kotak 2,5 cm (dua sis
     p += [box(-xs + .012, xs - .012, D / 2 - .042, D / 2 - .03, zl, zh, K, bev=.001), box(-xs + .012, xs - .012, -D / 2 + .02, D / 2 - .042, zl, zl + .008, K, bev=0)]
     mover('laci', p, (0, -D / 2, zf0), move=[0, 0, .26], dur=.9, order=2)
 
-def lophus():   # 47 × 48 × 80 · kursi "elbow" mengikuti foto toko (01/02/05/06 resolusi penuh):
+def lophus(zs=.40, H=.80, D=.48, foot=False):   # 47 × 48 × 80 (bar stool: 47 × 45 × 94, dudukan 60 + sandaran kaki, C113) · kursi "elbow" mengikuti foto toko (01/02/05/06 resolusi penuh):
     # busur sandaran bulat, ujung potong rata menjorok, tengah menebal (lensa); tiang belakang melengkung, paling tebal di dudukan,
     # kaki belakang "pedang" (lebar dari samping); kaki depan persegi tirus tegak; apron depan & samping melengkung; jok 6,5 cm tepi tegas
-    W, D, H = .47, .48, .80; K = 'walnut'; F = 'lib:fabric-linen#5b5957@fabric'; zs = .40
+    W = .47; K = 'walnut'; F = 'lib:fabric-linen#5b5957@fabric'; up_ = H - .80   # up_: semua bagian di atas dudukan ikut naik
     yP = D / 2 - .05                                                                  # garis tiang belakang di ketinggian dudukan
     for sx in (-1, 1):
         ubox(sx * .195 - .023, sx * .195 + .023, -D / 2 + .01, -D / 2 + .056, 0, zs, K, r=.006, taper=.72, noise=0, step=.05)   # kaki depan
-        lo = bez([V((sx * .188, D / 2 + .028, 0)), V((sx * .185, yP + .03, .2)), V((sx * .184, yP + .004, zs))], 16)
-        up = bez([V((sx * .184, yP + .004, zs)), V((sx * .18, yP - .042, .6)), V((sx * .188, yP + .002, .748))], 16)[1:]   # cembung ke depan (pemilik: bukan cekung)
+        lo = bez([V((sx * .188, D / 2 + .028, 0)), V((sx * .185, yP + .03, zs * .5)), V((sx * .184, yP + .004, zs))], 16)
+        up = bez([V((sx * .184, yP + .004, zs)), V((sx * .18, yP - .042, .6 + up_)), V((sx * .188, yP + .002, .748 + up_))], 16)[1:]   # cembung ke depan (pemilik: bukan cekung)
         pts = lo + up; m = len(pts) - 1; nlo = len(lo) - 1
         rs = [(.0165 + .0095 * (i / nlo) ** .8) if i <= nlo else (.026 - .0095 * ((i - nlo) / (m - nlo)) ** .9) for i in range(m + 1)]
         dep = [(1.45 - .4 * (i / nlo)) if i <= nlo else 1.0 for i in range(m + 1)]   # kaki bawah lebih dalam (pedang) dari samping
@@ -688,7 +695,7 @@ def lophus():   # 47 × 48 × 80 · kursi "elbow" mengikuti foto toko (01/02/05/
     n = 48; pts, hs, dp, qs = [], [], [], []
     for i in range(n + 1):
         s_ = i / n * 2 - 1; w_ = .52; bump = ((1 + math.cos(math.pi * s_ / w_)) / 2) ** .75 if abs(s_) < w_ else 0   # tonjolan bulat di tengah, ujung lurus rata (foto 02)
-        top, bot = .786 + .022 * bump, .752 - .036 * bump
+        top, bot = .786 + up_ + .022 * bump, .752 + up_ - .036 * bump
         pts.append(V((s_ * .243, yP + .025 - .045 * s_ * s_, (top + bot) / 2))); hs.append((top - bot) / 2); dp.append((.0175 + .006 * bump) / ((top - bot) / 2)); qs.append(.62 + .38 * bump)
     sweep(pts, hs, K, seg=32, sxs=dp, sq=qs)   # penampang bulat-persegi (ujung busur tampak balok di foto 02)
     # apron depan & samping melengkung (tepi bawah cekung), belakang lurus; sedikit masuk dari muka kaki
@@ -706,9 +713,78 @@ def lophus():   # 47 × 48 × 80 · kursi "elbow" mengikuti foto toko (01/02/05/
     for sx in (-1, 1): apron(V((sx * .19, -D / 2 + .056, 0)), V((sx * .184, yP - .022, 0)), .066, .04)
     box(-.165, .165, yP - .012, yP + .006, zs - .05, zs, K, bev=.002)
     box(-.2, .2, -D / 2 + .03, yP - .01, zs - .014, zs, K, bev=.002)                                                     # papan dudukan
-    ubox(-W / 2 + .004, W / 2 - .004, -D / 2 + .002, yP + .012, zs, .466, F, r=.017, crown=.004, bulge=.002, seed=2, trap=.05, step=.025)   # jok
-BUILD.update({'sf3s-074': sf3s074, 'sf2s-084': sf2s084, 'qaztac': qaztac, 'lophus-dining-chair': lophus})
+    ubox(-W / 2 + .004, W / 2 - .004, -D / 2 + .002, yP + .012, zs, zs + .066, F, r=.017, crown=.004, bulge=.002, seed=2, trap=.05, step=.025)   # jok
+    if foot:   # kursi bar (foto xionco.shop): sandaran kaki bulat di depan + palang samping & belakang sedikit lebih tinggi
+        yf2 = -D / 2 + .033
+        tubepath([V((-.195, yf2, .26)), V((.195, yf2, .26))], .011, K, 12)
+        for sx in (-1, 1): tubepath([V((sx * .195, yf2, .30)), V((sx * .186, yP + .02, .30))], .009, K, 12)
+        tubepath([V((-.186, yP + .02, .30)), V((.186, yP + .02, .30))], .009, K, 12)
+def lophus_bar():   # C114 · LOPHUS Bar Stool 94 tinggi, dudukan 60 + jok 5,5 (spek toko) — mengikuti foto toko 01/05/06:
+    # 4 kaki SAMA penampang (persegi membulat, menirus ke lantai, sedikit melebar di bawah); kaki belakang menerus jadi tiang sandaran
+    # yang condong sedikit ke belakang & menirus, ujungnya MASUK ke bawah papan sandaran; papan sandaran datar dengan punuk lembut di
+    # tepi atas & sedikit melengkung di denah; apron depan/samping bertepi bawah melengkung; SATU palang kaki di depan saja; jok kain
+    # arang bertepi bulat. Kayu walnut bertekstur (serat mengikuti panjang tiap komponen), jok linen bertekstur.
+    K, F = 'walnut-bar', 'lib:fabric-linen#4a4846@fabric'
+    W, zs, zc, H = .42, .60, .668, .94                      # lebar dudukan, atas rangka dudukan, atas jok, puncak sandaran
+    xf, yf, xb, yb = .183, -.178, .175, .165               # pusat kaki depan / belakang di ketinggian dudukan
+    SQ = .45                                                # superelips: persegi membulat
+    for sx in (-1, 1):
+        # kaki depan: tegak, melebar 1,2 cm ke luar di lantai, 3,6 -> 2,7 cm
+        sweep([V((sx * (xf + .01), yf - .005, 0)), V((sx * xf, yf, zs))], [.0158, .0178], K, seg=28, sq=SQ)
+        # kaki belakang + tiang: lantai sedikit ke belakang, lurus sampai dudukan, lalu condong ke belakang ke bawah papan sandaran
+        pts = bez([V((sx * (xb + .012), yb + .03, 0)), V((sx * (xb + .004), yb + .008, zs * .55)), V((sx * xb, yb, zs))], 14) +               bez([V((sx * xb, yb, zs)), V((sx * (xb - .004), yb + .02, .78)), V((sx * (xb - .006), yb + .047, .885))], 12)[1:]   # ujung tepat di tengah tebal papan sandaran
+        n_ = len(pts) - 1; k0 = 14
+        rs = [(.0158 + .002 * (i / k0)) if i <= k0 else (.0178 - .004 * ((i - k0) / (n_ - k0))) for i in range(n_ + 1)]
+        sweep(pts, rs, K, seg=28, sq=SQ)
+    # papan sandaran: tebal 2,4, tinggi 4,6 di ujung -> 7,4 di tengah (punuk hanya tepi atas), sedikit cekung di denah, ujung potong rata
+    n, yr = 40, yb + .036; bm = bmesh.new(); top, bot = [], []
+    for i in range(n + 1):
+        u = i / n * 2 - 1; x = u * .215; bump = ((1 + math.cos(math.pi * u / .62)) / 2) ** 1.2 if abs(u) < .62 else 0
+        y = yr + .018 * u * u
+        top.append((x, y, H - .028 + .028 * bump)); bot.append((x, y, H - .074))
+    def ring(dy): return [bm.verts.new((x, y + dy, z)) for (x, y, z) in top] + [bm.verts.new((x, y + dy, z)) for (x, y, z) in bot[::-1]]
+    fr, bk = ring(-.012), ring(.012); L_ = len(fr)
+    bm.faces.new(fr[::-1]); bm.faces.new(bk)
+    for k in range(L_): bm.faces.new((fr[k], fr[(k + 1) % L_], bk[(k + 1) % L_], bk[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    o_ = obj(bm, K, smooth=True)
+    for p in o_.data.polygons: p.use_smooth = abs(p.normal.y) < .9   # muka depan/belakang rata, tepi atas punuk halus (tanpa gerigi bevel)
+    # apron depan & samping: tepi bawah melengkung (foto 05), belakang lurus; rata dengan muka kaki sedikit masuk
+    def apron(p0, p1, h0, h1, t=.02):
+        bm = bmesh.new(); ux = (p1 - p0).normalized(); nn = V((-ux.y, ux.x, 0)) * (t / 2); tp, bt = [], []
+        for k in range(29):
+            u = k / 28; q = p0 + (p1 - p0) * u; tp.append((q, zs - .012)); bt.append((q, zs - .012 - h0 + (h0 - h1) * math.sin(math.pi * u) ** 1.4))
+        rg = lambda o: [bm.verts.new((q.x + o.x, q.y + o.y, z)) for (q, z) in tp + bt[::-1]]
+        a_, b_ = rg(-nn), rg(nn); L2 = len(a_); bm.faces.new(a_[::-1]); bm.faces.new(b_)
+        for k in range(L2): bm.faces.new((a_[k], a_[(k + 1) % L2], b_[(k + 1) % L2], b_[k]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); obj(bm, K, smooth=False)
+    apron(V((-xf + .012, yf + .004, 0)), V((xf - .012, yf + .004, 0)), .072, .046)
+    for sx in (-1, 1): apron(V((sx * (xf - .002), yf + .016, 0)), V((sx * (xb - .002), yb - .016, 0)), .062, .042)
+    box(-xb + .014, xb - .014, yb - .01, yb + .01, zs - .062, zs - .012, K, bev=.002)                              # apron belakang lurus
+    box(-W / 2 + .012, W / 2 - .012, yf - .012, yb + .012, zs - .012, zs, K, bev=.002)                               # papan dudukan
+    # satu palang kaki di depan (foto 05: ±20 cm dari lantai, persegi panjang 3 x 2 cm)
+    box(-xf - .004, xf + .004, yf - .007 - .01, yf - .007 + .01, .185, .215, K, bev=.003)
+    # jok: kotak bertepi bulat, sedikit melebihi rangka, crown 4 mm
+    ubox(-W / 2 - .008, W / 2 + .008, yf - .032, yb + .012, zs, zc, F, r=.024, crown=.006, bulge=.003, seed=3, step=.018)
+def kyoukai(h=2.4, end=False):   # C114 · panel kisi akustik (spek toko: SK240 60 x 240 x 2,2 · SK060 60 x 60 · End Panel 4 x 240):
+    # alas FELT AKUSTIK HITAM 5 mm (peredam suara) + kisi kayu veneer 1,7 mm di atasnya. Jarak kisi 5 cm, kisi 3 cm.
+    # Ujung kiri "jantan": kisi pertama menjorok 2 cm melewati felt; ujung kanan "betina" (ompong): felt terbuka 4 cm tanpa kisi →
+    # panel berjejer saling mengunci dengan jarak kisi tetap. End Panel = satu kisi 4 cm penutup ujung betina terakhir.
+    T_F, T_S, W, P, SW = .005, .017, .60, .05, .03
+    if end:
+        box(-.02, .02, -T_S / 2, T_S / 2, 0, h, 'ash', bev=.0015); return
+    box(-W / 2, W / 2, 0, T_F, 0, h, 'lib:x-kain-carpet-015#1b1b1b@baked', bev=.0008)               # felt (belakang, menempel dinding)
+    for k in range(12):
+        x0 = -W / 2 - .02 + k * P
+        box(x0, x0 + SW, -T_S, 0, 0, h, 'ash', bev=.0015)                                           # kisi kayu (depan = -Y)
+BUILD.update({'kyoukai': lambda: kyoukai(2.4), 'kyoukai|sk060': lambda: kyoukai(.6), 'kyoukai|end-panel-sk240': lambda: kyoukai(2.4, True)})
+BUILD.update({'sf3s-074': sf3s074, 'sf2s-084': sf2s084, 'qaztac': qaztac, 'lophus-dining-chair': lophus,
+              'lophus-bar-stool': lophus_bar})   # C114: bar stool dibangun ulang dari foto toko (bukan turunan kursi makan)
 
+# C114: 14 barang EACH Lifestyle kini dibangun tools/glb/lifestyle.py (dari foto toko) — entri Y6 lama tidak boleh menimpanya
+LIFESTYLE = {'trash-bin-each', 'clothes-hanger-each', 'powerbank-each', 'ramen-bowl-each', 'bed-pillow-each', 'bidet-spray-each', 'botol-minum-pintar-each', 'plate-each',
+             'tissue-box-each', 'charger-each', 'folding-umbrella-each', 'storage-tray-each', 'drinking-glass-each', 'earphone-each'}
+for k in [k for k in BUILD if k.split('|')[0] in LIFESTYLE]: del BUILD[k]
 ids = list(BUILD) if which == ['all'] else which
 for key in ids:
     bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); PARTS.clear(); MOVE.clear()

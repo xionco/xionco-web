@@ -170,6 +170,17 @@ function curate(items) {
     if (!isSofa(p)) return;
     const n = seatsOf(p), fb = ELITE_FIX[p.id] != null ? ELITE_FIX[p.id] : ELITE_FB[n], fx = ELITE_FX[n];
     p.variants = strip(p.variants); p.variants.forEach((v) => { if (v.subs) v.subs = strip(v.subs); });
+    // C138.3 (pemilik, 18 Nov): CAMEO di Tokopedia = 01 FB Black · 02 FB Kiwi · 03 FB Midgrey · 04 FB Elite (harga sama untuk 3 warna FB);
+    // xionco.shop hanya punya FB Black + Pet Friendly (abu-abu muda). Warna kain FB = kain sofa bed EORDE/TESSE (hex dari xionco.shop).
+    if (p.id === 'cameo') {
+      const b = p.variants.find((v) => /^fb black$/i.test(v.key)), pf = p.variants.find((v) => /^pet friendly$/i.test(v.key));
+      if (b) {
+        Object.assign(b, { label: 'Black', group: 'Fabric', fabric: 'FB Black', hex: '#262b2d' });
+        p.variants.splice(p.variants.indexOf(b) + 1, 0, ...[['Kiwi', '#bca20b'], ['Mid Grey', '#4e5351']].map(([l, h]) => ({ key: 'FB ' + l, label: l, group: 'Fabric', fabric: 'FB ' + l,
+          hex: h, price: b.price, was: b.was, img: b.img, nophoto: true, on: false, subs: [], auto: 'std' })));
+      }
+      if (pf) Object.assign(pf, { group: 'Fabric', fabric: 'Pet Friendly', hex: '#c9c9c6' });
+    }
     const vs = p.variants, minOf = (L) => L.reduce((a, v) => (v.price && (!a.price || v.price < a.price) ? v : a), L[0]);
     if (/^cubix-series-/.test(p.id) && vs.length && vs[0].subs && vs[0].subs.length) {   // CUBIX: kain = sub-pilihan tiap kayu
       vs.forEach((v) => { const a = minOf(v.subs); v.subs = v.subs.concat(elite(fb, 0, { price: a.price || v.price, was: a.was || v.was, img: a.img || v.img }, null)); });

@@ -60,10 +60,10 @@
   var BM = {
     wood: function () { return O('wood', 'Kayu', 'Wood'); },
     metal: function () { return O('metal', 'Besi / logam', 'Metal'); },
-    stone: function () { return O('stone', 'Batu (sama dengan top)', 'Stone (as top)', { s: 'Batu senada', f: 1.15 }); }
+    stone: function () { return O('stone', 'Batu / marmer', 'Stone / marble', { s: 'Batu', se: 'Stone', f: 1.15 }); }
   };
   // badan / laci / kabinet: senada top atau warna HPL / duco
-  function bodyG(when) { return { id: 'body', step: 'material', type: 'chips', l: 'Badan & laci', en: 'Body & drawers', opts: [O('same', 'Senada top', 'Match top'), O('paint', 'Warna HPL / duco', 'Paint colour', { s: 'Warna HPL', f: 1.03 })], when: when }; }
+  function bodyG(when) { return { id: 'body', step: 'material', type: 'chips', l: 'Badan & laci', en: 'Body & drawers', opts: [O('same', 'Senada top', 'Match top'), O('paint', 'Warna HPL / duco', 'Paint colour', { s: 'Warna HPL', f: 1.03, when: function (c) { return !/^(hpl|duco)$/.test(c.topMat || ''); } })], when: when }; }
 
   // kaki: profil kaki (untuk base 4 kaki / 3 kaki)
   function legStyle(when, add) {
@@ -77,7 +77,7 @@
 
   function edgeG(k) {
     k = k || 1; var r = function (v) { return Math.round(v * k / 5000) * 5000; };
-    return { id: 'edge', step: 'detail', type: 'chips', l: 'Profil tepi', en: 'Edge profile', opts: [O('square', 'Lurus 90°', 'Square'), O('eased', 'Eased (tumpul tipis)', 'Eased', { s: 'Eased' }),
+    return { id: 'edge', step: 'detail', type: 'chips', l: 'Profil tepi', en: 'Edge profile', opts: [O('square', 'Lurus 90°', 'Square'), O('eased', 'Eased (tumpul bulat)', 'Eased (soft round)', { s: 'Eased' }),
       O('bevel', 'Bevel (miring)', 'Bevelled', { s: 'Bevel', add: r(250000) }), O('bullnose', 'Bullnose (bulat)', 'Bullnose', { s: 'Bullnose', add: r(300000) }),
       O('knife', 'Knife edge (tipis)', 'Knife edge', { s: 'Knife edge', add: r(350000) }), O('live', 'Live edge (alami)', 'Live edge', { s: 'Live edge', add: r(900000), when: function (c) { return WOODISH.test(c.topMat) && c.topMat === 'wood'; } })] };
   }

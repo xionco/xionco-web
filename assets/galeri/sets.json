@@ -549,7 +549,10 @@
   ],
   "thumb": "060.webp",
   "public": true,
-  "spots": "g12"
+  "spots": "g12",
+  "lo": true,
+  "mb": 16.2,
+  "mbLo": 5.7
  },
  {
   "id": "b1",
