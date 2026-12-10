@@ -63,12 +63,12 @@
       { id: 'storage', step: 'bentuk', type: 'chips', l: 'Penyimpanan', en: 'Storage', opts: [O('none', 'Tanpa', 'None'), O('d2', '2 laci', '2 drawers', { add: 900000 }), O('d4', '4 laci', '4 drawers', { add: 1600000 }),
         O('lift', 'Hidrolik (angkat)', 'Hydraulic lift-up', { s: 'Hidrolik', se: 'Lift-up', add: 2200000 })], when: function (c) { return c.sub === 'divan'; } },
       g('uph', { l: 'Kain divan & headboard', en: 'Bed & headboard fabric' }), g('color'),
-      g('wood', { when: function (c) { return c.sub === 'platform' || /^(woodpanel|slat|cane)$/.test(c.headboard) || (c.mount === 'legs' && c.legFinish === 'wood') || c.hbW === 'wall' || has(c, 'extras', 'nightstand') || has(c, 'extras', 'bench'); } }),
+      g('wood', { when: function (c) { return c.sub === 'platform' || /^(woodpanel|slat|cane)$/.test(c.headboard) || (c.mount === 'legs' && c.legFinish === 'wood' && c.leg !== 'round') || c.hbW === 'wall' || has(c, 'extras', 'nightstand') || has(c, 'extras', 'bench'); } }),
       { id: 'mount', step: 'detail', type: 'chips', l: 'Dasar', en: 'Base', opts: [O('plinth', 'Plinth tertutup', 'Closed plinth'), O('legs', 'Berkaki', 'On legs'), O('floating', 'Melayang + LED', 'Floating + LED glow', { se: 'Floating + LED', add: 650000 })], when: function (c) { return c.sub !== 'headboard'; } },
-      { id: 'leg', step: 'detail', type: 'chips', l: 'Bentuk kaki', en: 'Leg style', opts: [O('tapered', 'Kayu tapered', 'Tapered wood'), O('block', 'Blok', 'Block'), O('round', 'Besi bulat', 'Round metal')], when: function (c) { return c.mount === 'legs' && c.sub !== 'headboard'; } },
+      { id: 'leg', step: 'detail', type: 'chips', l: 'Bentuk kaki', en: 'Leg style', opts: [O('tapered', 'Tapered', 'Tapered'), O('block', 'Blok', 'Block'), O('round', 'Pin ramping (logam)', 'Slim pin (metal)', { s: 'Pin ramping', se: 'Slim pin' })], when: function (c) { return c.mount === 'legs' && c.sub !== 'headboard'; } },
+      g('legFinish', { when: function (c) { return c.mount === 'legs' && c.sub !== 'headboard' && c.leg !== 'round'; } }),   // C116: satu keputusan bahan
       g('legH', { min: 6, max: 20, when: function (c) { return c.mount === 'legs' && c.sub !== 'headboard'; } }),
-      g('legFinish', { when: function (c) { return c.mount === 'legs' && c.sub !== 'headboard'; } }),
-      g('metal', { when: function (c) { return c.mount === 'legs' && c.legFinish === 'metal' && c.sub !== 'headboard'; } }),
+      g('metal', { when: function (c) { return c.mount === 'legs' && (c.legFinish === 'metal' || c.leg === 'round') && c.sub !== 'headboard'; } }),
       { id: 'extras', step: 'detail', type: 'multi', l: 'Tambahan', en: 'Extras', opts: [O('bench', 'Bench ujung kasur', 'End-of-bed bench', { s: 'Bench ujung', se: 'End bench', add: 1400000 }),
         O('nightstand', 'Nakas pasangan (×2)', 'Matching nightstands (×2)', { s: 'Nakas ×2', se: 'Nightstands ×2', add: 2200000, when: function (c) { return c.hbW !== 'wall' || c.headboard === 'none'; } }),
         O('readlamp', 'Lampu baca di headboard', 'Headboard reading lights', { s: 'Lampu baca', se: 'Reading lights', add: 600000 }), O('usb', 'Port USB / VAZRA', 'USB / VAZRA ports', { s: 'USB / VAZRA', se: 'USB / VAZRA', add: 450000 }),
@@ -302,8 +302,8 @@
           g('uph'), g('color'),
           g('wood', { when: function (c) { return c.frame === 'wood' || c.frame === 'uph' && c.leg !== 'plinth' && c.leg !== 'round' && c.legFinish === 'wood'; } }),
           g('metal', { when: function (c) { return c.frame === 'metal' || c.frame === 'uph' && (c.leg === 'round' || c.legFinish === 'metal' && c.leg !== 'plinth'); } }),
-          { id: 'leg', step: 'detail', type: 'chips', l: 'Bentuk kaki', en: 'Leg style', opts: [O('tapered', 'Kayu tapered', 'Tapered wood'), O('block', 'Blok', 'Block'), O('round', 'Besi bulat', 'Round metal'), O('plinth', 'Plinth tertutup', 'Closed plinth')], when: function (c) { return c.frame === 'uph'; } },
-          { id: 'legFinish', step: 'material', type: 'chips', l: 'Material kaki', en: 'Leg material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi / logam', 'Metal')], when: function (c) { return c.frame === 'uph' && /^(tapered|block)$/.test(c.leg); } },
+          { id: 'leg', step: 'detail', type: 'chips', l: 'Bentuk kaki', en: 'Leg style', opts: [O('tapered', 'Tapered', 'Tapered'), O('block', 'Blok', 'Block'), O('round', 'Pin ramping (logam)', 'Slim pin (metal)', { s: 'Pin ramping', se: 'Slim pin' }), O('plinth', 'Plinth tertutup', 'Closed plinth')], when: function (c) { return c.frame === 'uph'; } },
+          { id: 'legFinish', step: 'detail', type: 'chips', l: 'Material kaki', en: 'Leg material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi / logam', 'Metal')], when: function (c) { return c.frame === 'uph' && /^(tapered|block)$/.test(c.leg); } },
           g('legH', { min: 6, max: 18, when: function (c) { return c.frame === 'uph' && c.leg !== 'plinth'; } }),
           g('bolsters'), g('pillows', { when: function (c) { return c.sides !== 'open' && c.sides !== 'ends'; } }),
           { id: 'extras', step: 'detail', type: 'multi', l: 'Tambahan', en: 'Extras', opts: [O('mattressinc', 'Termasuk kasur', 'Mattress included', { se: 'With mattress', add: 1600000 })] }
@@ -347,8 +347,8 @@
                [['Akses & pengaman', 'Access & safety'], ['access', 'rail']],
                [['Bawah & penyimpanan', 'Underneath & storage'], ['below', 'under', 'trundle', 'storage']]],
     ['ukuran', [null, ['mattress', 'bottom', 'h', 'backH', 'hbH']]],
-    ['material', [['Kain / kulit', 'Fabric / leather'], ['uph', 'color']], [['Kayu & logam', 'Wood & metal'], ['wood', 'panel', 'metal', 'legFinish']]],
-    ['detail', [['Dasar & kaki', 'Base & legs'], ['mount', 'leg', 'legH']],
+    ['material', [['Kain / kulit', 'Fabric / leather'], ['uph', 'color']], [['Kayu & logam', 'Wood & metal'], ['wood', 'panel', 'metal']]],
+    ['detail', [['Dasar & kaki', 'Base & legs'], ['mount', 'leg', 'legFinish', 'legH']],
                [['Bantal', 'Pillows'], ['pillows', 'bolsters']],
                [['Tambahan', 'Extras'], ['drape', 'extras']]]
   ];

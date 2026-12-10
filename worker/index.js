@@ -5,7 +5,9 @@
 
    GET  /api/prices?sub=kursi.sofa   → isian terakhir per kartu untuk jenis itu
    GET  /api/prices?all=1             → seluruh riwayat (untuk diringkas & diterapkan ke harga Customize)
-   POST /api/prices  { sub, grp, opt, ctx, price, note, name, label, site }  → simpan satu kartu */
+   POST /api/prices  { sub, grp, opt, ctx, price, note, name, label, site }  → simpan satu kartu
+   /api/t, /api/order, /api/ref/KODE → worker/funnel.js (alur iklan → pesanan) */
+import { funnel, FUNNEL_SCHEMA } from './funnel.js';   // alur iklan → pesanan (UTM, event, pesanan situs)
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS price_submit (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,7 +16,8 @@ const SCHEMA = [
     price INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
     label TEXT NOT NULL DEFAULT '', site INTEGER
   )`,
-  'CREATE INDEX IF NOT EXISTS price_submit_key ON price_submit (sub, grp, opt, ctx)'
+  'CREATE INDEX IF NOT EXISTS price_submit_key ON price_submit (sub, grp, opt, ctx)',
+  ...FUNNEL_SCHEMA
 ];
 let ready = null;
 const setup = (db) => (ready = ready || db.batch(SCHEMA.map((q) => db.prepare(q))).catch((e) => { ready = null; throw e; }));
@@ -54,8 +57,11 @@ async function prices(req, env, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/t' || url.pathname === '/api/order' || url.pathname.indexOf('/api/ref/') === 0) {
+      try { return await funnel(req, env, url, ctx, json, setup); } catch (e) { return json({ ok: false, error: e.code ? e.message : 'server' }, e.code || 500); }
+    }
     if (url.pathname === '/api/prices') {
       try { return await prices(req, env, url); } catch (e) { return json({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 500); }
     }

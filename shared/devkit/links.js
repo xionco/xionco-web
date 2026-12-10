@@ -1,6 +1,8 @@
 /* ==========================================================================
    XIONCO — Developer Settings › Link & penawaran
    1. Link iklan: buka produk + varian langsung (#/p/<id>?v=&s=), dengan parameter iklan (utm_*)
+      Meta + Iklan sosial: URL parameters ID dinamis ({{ad.id}} …) supaya HIG bisa digabung per Ad ID (Ledger Confirmed 1, 17 Nov)
+   3. Cek kode ref: kode W-XXXXXX di pesan WhatsApp customer → sumber iklan, event & pesanan situs (isi referral & id_iklan di HIG)
    2. Penawaran harga khusus: admin membuat penawaran (produk katalog / rancangan Customize) → server memberi kode
       → link #/q/<KODE> untuk customer. Harga dikunci di server (tools/quotes.js — tiruan lokal, nanti server sungguhan).
    Domain link bisa diganti (sementara: domain uji di Cloudflare).
@@ -9,9 +11,10 @@
   'use strict';
   if (!window.XVDevkit) return;
   var ID = 'links', DEF_BASE = 'https://xionco-web.marcohalim90.workers.dev';
-  var S = { base: '', ad: { pid: '', v: -1, s: -1, src: 'meta', med: 'paid_social', camp: '', cont: '', q: '' }, list: null, err: null, form: null, last: null };
+  var META_PARAMS = 'utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign={{campaign.id}}&utm_content={{ad.id}}&utm_term={{placement}}';
+  var S = { ref: '', refSrc: 'local', refRes: null, refBusy: false, key: '', base: '', ad: { pid: '', v: -1, s: -1, src: 'meta', med: 'paid_social', camp: '', cont: '', q: '' }, list: null, err: null, form: null, last: null };
   var C;
-  try { S.base = localStorage.getItem('xv_dk_linkbase') || DEF_BASE; } catch (e) { S.base = DEF_BASE; }
+  try { S.base = localStorage.getItem('xv_dk_linkbase') || DEF_BASE; S.key = localStorage.getItem('xv_dk_adminkey') || ''; } catch (e) { S.base = DEF_BASE; }
   var ICON = '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>';
   var IC2 = { eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>' };
   var ic2 = function (n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC2[n] + '</svg>'; };
@@ -27,6 +30,7 @@
     '.tr--lk { grid-template-columns: 110px minmax(0, 2fr) minmax(0, 1.2fr) 130px 110px 90px 70px 150px; }',
     '.lk-acts { display: flex; gap: 4px; justify-content: flex-end; }',
     '.lk-price { font-variant-numeric: tabular-nums; } .lk-price s { color: var(--tl3, #a99f92); margin-right: 6px; }',
+    '.lk-ref { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 4px 12px; font-size: 12px; margin-top: 12px; } .lk-ref dt { color: var(--tl2, #8a8174); } .lk-ref dd { margin: 0; overflow-wrap: anywhere; }',
     '@media (max-width: 900px) { .lk-grid { grid-template-columns: 1fr 1fr; } .tr--lk { grid-template-columns: 1fr 1fr; } }'
   ].join('\n');
   function css() { var r = C && C.root; if (!r || r.querySelector('#lk-css')) return; var s = document.createElement('style'); s.id = 'lk-css'; s.textContent = CSS; r.appendChild(s); }   // di dalam shadow root Developer Settings
@@ -76,8 +80,9 @@
     if (a.camp) q.push('utm_campaign=' + encodeURIComponent(slug(a.camp))); if (a.cont) q.push('utm_content=' + encodeURIComponent(slug(a.cont)));
     return q.length ? '?' + q.join('&') : '';
   }
+  function isMeta() { return S.ad.src === 'meta' && S.ad.med === 'paid_social'; }   // ID dinamis lewat kolom URL parameters, bukan di link
   function adHtml() {
-    var a = S.ad, p = prod(a.pid), h = adHash(), link = h ? base() + '/' + adQs() + h : '';
+    var a = S.ad, p = prod(a.pid), h = adHash(), meta = isMeta(), link = h ? base() + '/' + (meta ? '' : adQs()) + h : '';
     return '<div class="card lk-sec"><h3>Link iklan produk</h3><p class="muted" style="margin:-4px 0 12px">Customer yang membuka link langsung melihat produk & varian ini di panggung 3D. Parameter iklan ikut tercatat di pesanan.</p>' +
       '<div class="lk-grid">' + prodSelect('ad.pid', a.pid) + varSelects(p, a.v, a.s, 'ad.v', 'ad.s') +
       '<label>Sumber iklan<select class="sel" data-plug="' + ID + '" data-k="ad.src">' + SRC.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === a.src ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
@@ -87,7 +92,43 @@
       (p ? '<p class="muted" style="margin-bottom:6px">' + C.esc(p.name) + (varLabel(p, a.v, a.s) ? ' · ' + C.esc(varLabel(p, a.v, a.s)) : '') + ' · ' + rp(unitPrice(p, a.v, a.s)) + '</p>' : '') +
       '<div class="lk-out"><input class="in" readonly value="' + C.esc(link || 'Pilih produk dulu') + '" data-lk-sel>' +
       '<button class="btn btn--dark" type="button" data-act="lk-copy" data-v="' + C.esc(link) + '"' + (link ? '' : ' disabled') + '>' + C.ic('copy') + 'Salin</button>' +
-      '<button class="btn" type="button" data-act="lk-open" data-v="' + C.esc(h ? localUrl(h, adQs()) : '') + '"' + (link ? '' : ' disabled') + '>Buka (lokal)</button></div></div>';
+      '<button class="btn" type="button" data-act="lk-open" data-v="' + C.esc(h ? localUrl(h, adQs()) : '') + '"' + (link ? '' : ' disabled') + '>Buka (lokal)</button></div>' +
+      (meta ? '<p class="muted" style="margin:12px 0 4px">Link di atas masuk ke kolom Website URL. Teks di bawah masuk ke Ads Manager › Iklan › Tracking › URL parameters (ID dinamis, digabung per Ad ID di HIG). Pasang di iklan BARU saja: mengubah parameter iklan aktif bisa membuat ad set masuk learning lagi.</p>' +
+        '<div class="lk-out"><input class="in" readonly value="' + C.esc(META_PARAMS) + '"><button class="btn btn--dark" type="button" data-act="lk-copy" data-v="' + C.esc(META_PARAMS) + '">' + C.ic('copy') + 'Salin</button><span></span></div>' : '') + '</div>';
+  }
+
+  /* ---------------------------------------------------------------- cek kode ref (W-XXXXXX dari pesan WhatsApp) */
+  var J = function (s) { try { return typeof s === 'string' ? (s ? JSON.parse(s) : null) : s; } catch (e) { return null; } };
+  function touchTxt(t) {
+    t = J(t); if (!t) return '—';
+    var u = [t.utm_source, t.utm_medium].filter(Boolean).join(' / ');
+    return [u || (t.referrer ? 'rujukan ' + t.referrer : (t.fbclid ? 'klik Meta (tanpa UTM)' : 'langsung')), t.utm_campaign ? 'campaign ' + t.utm_campaign : '', t.utm_content ? 'iklan ' + t.utm_content : '', t.utm_term || '',
+      t.at ? new Date(t.at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
+  }
+  function refHtml() {
+    var r = S.refRes;
+    var h = '<div class="card lk-sec"><h3>Cek kode ref</h3><p class="muted" style="margin:-4px 0 12px">Kode W-XXXXXX ada di akhir setiap pesan WhatsApp dari situs. Dipakai admin untuk mengisi referral &amp; id_iklan di HIG (Ad ID = angka setelah "iklan").</p>' +
+      '<div class="lk-grid"><label>Kode ref<input class="in" data-plug="' + ID + '" data-k="ref" value="' + C.esc(S.ref) + '" placeholder="W-7K2Q9M" autocapitalize="characters"></label>' +
+      '<label>Sumber data<select class="sel" data-plug="' + ID + '" data-k="refSrc"><option value="local"' + (S.refSrc !== 'live' ? ' selected' : '') + '>Server lokal</option><option value="live"' + (S.refSrc === 'live' ? ' selected' : '') + '>Situs online (domain link)</option></select></label>' +
+      (S.refSrc === 'live' ? '<label class="lk-wide">Kunci admin (ADMIN_KEY di Cloudflare)<input class="in" type="password" data-plug="' + ID + '" data-k="key" value="' + C.esc(S.key) + '" autocomplete="off"></label>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:flex-end"><button class="btn btn--dark" type="button" data-act="lk-ref"' + (S.refBusy ? ' disabled' : '') + '>' + (S.refBusy ? 'Mencari…' : 'Cari') + '</button></div>';
+    if (r && !r.ok) h += '<p class="pill pill--bad" style="margin-top:10px">' + C.esc(r.error || 'Tidak ditemukan') + '</p>';
+    if (r && r.ok) {
+      var ev = r.events || [], newest = ev[0] || {}, cnt = {};
+      ev.forEach(function (e) { cnt[e.ev] = (cnt[e.ev] || 0) + 1; });
+      h += '<dl class="lk-ref"><dt>Sentuhan pertama</dt><dd>' + C.esc(touchTxt(newest.first)) + '</dd><dt>Sentuhan terakhir</dt><dd>' + C.esc(touchTxt(newest.last)) + '</dd>' +
+        '<dt>Event</dt><dd>' + (ev.length ? C.esc(Object.keys(cnt).map(function (k) { return k + ' ' + cnt[k]; }).join(' · ')) : 'belum ada') + '</dd>' +
+        '<dt>Pesanan situs</dt><dd>' + ((r.orders || []).length ? r.orders.map(function (o) { return C.esc(o.id + ' · ' + rp(o.total) + ' · ' + o.status); }).join('<br>') : 'belum ada') + '</dd></dl>';
+    }
+    return h + '</div>';
+  }
+  function refFind() {
+    var code = String(S.ref || '').trim().toUpperCase();
+    if (!/^W-[A-Z0-9]{6}$/.test(code)) { S.refRes = { ok: false, error: 'Format kode: W- lalu 6 huruf/angka' }; render(C); return; }
+    S.refBusy = true; render(C);
+    var live = S.refSrc === 'live', url = (live ? base() : '') + '/api/ref/' + code, o = { cache: 'no-store', headers: live ? { 'x-admin-key': S.key } : {} };
+    fetch(url, o).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: live ? 'Situs online tidak menjawab' : 'Server lokal tidak menjawab — jalankan node tools/serve.js' }; })
+      .then(function (r) { S.refBusy = false; S.refRes = r; render(C); });
   }
 
   /* ---------------------------------------------------------------- penawaran */
@@ -169,6 +210,7 @@
       '<button class="btn btn--dark" type="button" data-act="lk-new">' + C.ic('plus') + 'Penawaran baru</button>');
     var h = '<div class="card lk-sec"><div class="lk-out" style="grid-template-columns:auto 1fr auto;margin:0"><span class="muted">Domain link</span><input class="in" data-plug="' + ID + '" data-k="base" value="' + C.esc(S.base) + '"><span class="pill pill--warn">Domain uji</span></div></div>';
     h += adHtml();
+    h += refHtml();
     if (S.last) h += '<div class="card lk-sec"><h3>Link penawaran ' + C.esc(S.last.code) + ' siap</h3><div class="lk-out"><input class="in" readonly value="' + C.esc(qLink(S.last.code)) + '"><button class="btn btn--dark" type="button" data-act="lk-copy" data-v="' + C.esc(qLink(S.last.code)) + '">' + C.ic('copy') + 'Salin</button><a class="btn" href="' + C.esc(waLink(S.last)) + '" target="_blank" rel="noopener">Kirim via WhatsApp</a></div></div>';
     if (S.form) h += formHtml();
     h += '<div class="lk-sec"><h3>Penawaran harga khusus</h3>' + (S.err ? '<p class="pill pill--bad" style="margin-bottom:10px">' + C.esc(S.err) + '</p>' : '') + listHtml() + '</div>';
@@ -181,6 +223,7 @@
   function click(t, e, ctx) {
     C = ctx; var a = t.dataset.act;
     if (a === 'lk-copy') { copy(t.dataset.v); return; }
+    if (a === 'lk-ref') { refFind(); return; }
     if (a === 'lk-open') { if (t.dataset.v) window.open(t.dataset.v, '_blank', 'noopener'); return; }
     if (a === 'lk-new') { S.form = newForm(); S.last = null; render(C); return; }
     if (a === 'lk-cancel') { S.form = null; render(C); return; }
@@ -205,6 +248,9 @@
   }
   function setK(t) {
     var k = t.dataset.k, v = t.value;
+    if (k === 'ref') { S.ref = v.toUpperCase(); return 'soft'; }
+    if (k === 'refSrc') { S.refSrc = v; S.refRes = null; return 'hard'; }
+    if (k === 'key') { S.key = v; try { localStorage.setItem('xv_dk_adminkey', v); } catch (e) {} return 'soft'; }
     if (k === 'base') { S.base = v.trim() || DEF_BASE; try { localStorage.setItem('xv_dk_linkbase', S.base); } catch (e) {} return 'soft'; }
     var o = k.slice(0, 2) === 'f.' ? S.form : S.ad, key = k.split('.')[1]; if (!o) return;
     if (key === 'pid') { o.pid = v; var dv = defVar(prod(v)); o.v = dv[0]; o.s = dv[1]; }
@@ -221,7 +267,7 @@
     C = ctx; if (t.tagName === 'SELECT') return;
     setK(t);
     // teks diketik: perbarui link / hemat tanpa menggambar ulang (fokus tetap di kolom)
-    var out = C.root.querySelector('[data-lk-sel]'); if (out && S.ad.pid) { var h = adHash(); out.value = base() + '/' + adQs() + h; }
+    var out = C.root.querySelector('[data-lk-sel]'); if (out && S.ad.pid) { var h = adHash(); out.value = base() + '/' + (isMeta() ? '' : adQs()) + h; }
   }
 
   XVDevkit.add({

@@ -31,7 +31,7 @@
     var HM = METAL(), inner = wood('#d9c4a3', 'veneer');
     var frost = function () { return MC('frostAcr', function () { return new T.MeshPhysicalMaterial({ color: new T.Color('#eef2f1'), roughness: .55, metalness: 0, transparent: true, opacity: .62, depthWrite: false }); }); };
     var t = cm(c.thick, 3), edge = c.edge || 'eased';
-    var bev = { square: .0015, eased: .004, bevel: .01, bullnose: t * .48, knife: t * .45, live: .004 }[edge] || .004, segs = edge === 'bullnose' ? 6 : edge === 'bevel' || edge === 'knife' ? 1 : 3;
+    var bev = { square: .0015, eased: .008, bevel: .01, bullnose: t * .48, knife: t * .45, live: .004 }[edge] || .004, segs = edge === 'bullnose' ? 6 : edge === 'bevel' || edge === 'knife' ? 1 : 3;
     var SPL = Math.tan(9 * PI / 180);
 
     /* ---------------- bentuk 2D (koordinat dunia x,z → Shape x,-z) */
@@ -556,7 +556,8 @@
         if (isRet) {   // ujung sisi return: rangka di ujung depan return + tiang sudut belakang (atau pedestal berdiri di sudut)
           var zr = -d / 2 + rl - .06, xc = e * (w / 2 - d2 / 2);
           endFrame(root, B === 'legs4' ? 'legs4' : B, xc, zr - (B === 'legs4' ? 0 : 0), d2 - .12, 'x', under, fm, { met: met, st: st, out: -1 });
-          if (!floorPed) legOne(root, e * (w / 2 - .05), -d / 2 + .05, under, B === 'legs4' ? st : 'square', fm, met, 1, [e, -1]);
+          var rm = lhs(B === 'legs4' ? st : 'square', met, 1) + .03;   // C116: tiang sudut return masuk dari tepi
+          if (!floorPed) legOne(root, e * (w / 2 - rm), -d / 2 + rm, under, B === 'legs4' ? st : 'square', fm, met, 1, [e, -1]);
           limit = floorPed ? pw + .03 : .12;
         } else if (towerHere) {
           var TW = group(root, e * (w / 2 + .2), 0), H2 = Math.max(1.4, h + .7), tmet = c.baseMat === 'metal';
@@ -567,7 +568,8 @@
           limit = .03;
         } else if (floorPed) { limit = pw + .03; }
         else {
-          var ep = endPos(k, w, d, B === 'electric' ? Math.min(.22, w * .14) : B === 'waterfall' ? t / 2 : B === 'slab' ? .09 : .06 + (st === 'splay' ? SPL * under : 0), .04, .6);
+          var legM4 = /^legs4?$/.test(B), spl4 = st === 'splay' ? SPL * under : 0, lm4 = lhs(st, met, 1) + .03 + spl4;   // C116: kaki masuk dari tepi daun
+          var ep = endPos(k, w, d, B === 'electric' ? Math.min(.22, w * .14) : B === 'waterfall' ? t / 2 : B === 'slab' ? .09 : legM4 ? Math.max(.06 + spl4, lm4) : .06 + spl4, legM4 ? lm4 : .04, .6);
           if (B === 'waterfall') ep = { xe: w / 2 - t / 2, zc: 0, len: d - .03 };
           endFrame(root, B, e * ep.xe, ep.zc, B === 'electric' ? ep.len * .9 : ep.len, 'z', under, fm, { met: met, st: st, out: e, t: t });
           limit = w / 2 - ep.xe + clr - (B === 'electric' ? .06 : .05);

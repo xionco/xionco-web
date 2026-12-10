@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.xionco.com">
+  <!-- model 3D produk beranda (GUISE, app.js HOME_ID) diunduh sejak awal, bersamaan dengan skrip → biasanya siap sebelum tirai pembuka terbuka -->
+  <link rel="preload" href="../assets/items/guise/model.glb" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&family=Inter:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="css/v5.css">
   <script>
@@ -49,6 +51,7 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.1c0 5.1-7 9.4-7 9.4z"/></symbol>
   <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3.5 7.5h10v9h-10zM13.5 10.5h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cmp" viewBox="0 0 24 24"><rect x="4" y="5" width="6.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="6.5" height="14" rx="1.2"/><path d="M6.5 9h1.5M16 9h1.5"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
   <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4.5 19.5l1.1-3.6A8 8 0 1 1 8.4 18.6z"/><path d="M9 8.6c.2-.5.6-.6.9-.6h.4c.2 0 .4.1.5.4l.6 1.5c.1.3 0 .5-.1.7l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.5c.2-.2.5-.2.7-.1l1.5.6c.3.1.4.3.4.5v.4c0 .3-.1.7-.6.9-.6.3-1.6.4-3.1-.3a8.3 8.3 0 0 1-3.6-3.6c-.7-1.5-.6-2.5-.3-3.1z"/></symbol>
 </svg>
@@ -190,30 +193,43 @@
         <button class="back" type="button" id="pdBack"><svg><use href="#i-back"/></svg><span>Koleksi</span></button>
         <div class="pd__step"><button type="button" id="pdPrev" aria-label="Sebelumnya"><svg><use href="#i-back"/></svg></button><span id="pdN"></span><button type="button" id="pdNext" aria-label="Berikutnya"><svg><use href="#i-arrow"/></svg></button></div>
       </div>
-      <header class="pd__head"><p class="ph__e" id="pdCat"></p><h3 class="ph__t" id="pdName"></h3><p class="pd__type" id="pdType"></p></header>
-      <div class="pd__photo tile__img" id="pdPhoto" hidden></div>
-      <div class="pd__price" id="pdPrice"></div>
-      <div class="pd__var" id="pdVar"></div>
-      <div class="pd__var" id="pdSub"></div>
-      <!-- Advance: kotak samping berisi ukuran, semua varian, warna kain/bantal (CUBIX), warna kaki (tertutup) -->
-      <div class="pd__acts" id="pdActs">
-        <button class="pd__ab" type="button" id="pdAdv" aria-expanded="false" aria-controls="pdAdvBox"><span>Advance</span><svg><use href="#i-arrow"/></svg></button>
-      </div>
-      <!-- informasi produk seperti xionco.shop: Overview · Specification (data/specs.json) -->
-      <div class="pdt" id="pdTabs">
-        <div class="pdt__b" role="tablist"><button type="button" role="tab" class="is-on" data-pt="ov" aria-selected="true">Overview</button><button type="button" role="tab" data-pt="sp" aria-selected="false">Specification</button></div>
-        <div class="pdt__p" data-pp="ov">
-          <dl class="kv" id="pdSpec"></dl>
-          <p class="txt pd__desc" id="pdDesc"></p>
-          <button type="button" class="vmore pd__more" id="pdMore" hidden><span>More details</span><svg><use href="#i-arrow"/></svg></button>
-          <div class="pd__box" id="pdBox" hidden></div>
+      <!-- C132 (pemilik, 17 Nov): tab di bawah Collection — Selection · Overview (+ spesifikasi) · Reviews · Related;
+           lalu jenis produk, nama + terjual (kanan) -->
+      <nav class="pdt__b" id="pdTabs" role="tablist" aria-label="Bagian produk">
+        <button type="button" role="tab" class="is-on" data-pt="sel" aria-selected="true" aria-controls="pdPSel">Selection</button>
+        <button type="button" role="tab" data-pt="ov" aria-selected="false" aria-controls="pdPOv">Overview</button>
+        <button type="button" role="tab" data-pt="rv" aria-selected="false" aria-controls="pdPRv"><span>Reviews</span><i id="pdRvN"></i></button>
+        <button type="button" role="tab" data-pt="rl" aria-selected="false" aria-controls="pdPRl">Related</button>
+      </nav>
+      <!-- C133.11 (pemilik, 18 Nov): nama + terjual di atas, jenis produk di bawah -->
+      <header class="pd__head"><div class="pd__nm"><h3 class="ph__t" id="pdName"></h3><span class="pd__sold" id="pdSold"></span></div><p class="pd__type" id="pdType"></p></header>
+      <div class="pdp" data-pp="sel" id="pdPSel" role="tabpanel">
+        <div class="pd__photo tile__img" id="pdPhoto" hidden></div>
+        <div class="pd__price" id="pdPrice"></div>
+        <div class="pd__var" id="pdVar"></div>
+        <div class="pd__var" id="pdSub"></div>
+        <!-- Advance: kotak samping berisi ukuran, semua varian, warna kain/bantal (CUBIX), warna kaki (tertutup) -->
+        <div class="pd__acts" id="pdActs">
+          <button class="pd__ab" type="button" id="pdAdv" aria-expanded="false" aria-controls="pdAdvBox"><span>Advance</span><svg><use href="#i-arrow"/></svg></button>
         </div>
-        <div class="pdt__p" data-pp="sp" id="pdSp" hidden></div>
       </div>
+      <!-- Overview digabung dengan Specification (data/specs.json) -->
+      <div class="pdp" data-pp="ov" id="pdPOv" role="tabpanel" hidden>
+        <dl class="kv" id="pdSpec"></dl>
+        <p class="txt pd__desc" id="pdDesc"></p>
+        <button type="button" class="vmore pd__more" id="pdMore" hidden><span>More details</span><svg><use href="#i-arrow"/></svg></button>
+        <div class="pd__box" id="pdBox" hidden></div>
+        <div class="pd__spec" id="pdSp"></div>
+      </div>
+      <!-- ulasan Tokopedia · Shopee · Blibli (data/reviews/<id>.json, foto assets/reviews/<id>/) -->
+      <div class="pdp" data-pp="rv" id="pdPRv" role="tabpanel" hidden><div class="rv" id="pdRv"></div></div>
+      <!-- produk berhubungan: nama / series sama, lalu kategori sama -->
+      <div class="pdp" data-pp="rl" id="pdPRl" role="tabpanel" hidden><div class="tiles rl" id="pdRl"></div></div>
       <!-- aksi beli selalu terlihat (menempel di bawah panel) -->
       <div class="foot pd__foot" id="pdFoot">
         <div class="buy" id="pdBuy">
           <div class="qty"><button type="button" id="pdMinus" aria-label="Kurangi"><svg><use href="#i-minus"/></svg></button><span id="pdQty">1</span><button type="button" id="pdPlus" aria-label="Tambah"><svg><use href="#i-plus"/></svg></button></div>
+          <button class="btn btn--line btn--ic sv-btn" type="button" id="pdSave" aria-pressed="false" aria-label="Simpan" title="Simpan"><svg><use href="#i-heart"/></svg></button>
           <button class="btn btn--line btn--ic" type="button" id="pdAdd" aria-label="Ke tas" title="Ke tas"><svg><use href="#i-bag"/></svg></button>
           <button class="btn btn--gold" type="button" id="pdNow"><svg><use href="#i-card"/></svg><span>Beli</span></button>
         </div>
@@ -428,10 +444,10 @@
         <ul class="doc__l">
           <li>Data yang Anda isi saat memesan atau berkonsultasi: nama, nomor WhatsApp atau telepon, email, alamat pengiriman, dan catatan.</li>
           <li>Isi pesanan dan rancangan custom Anda.</li>
-          <li>Sumber kunjungan (misalnya parameter iklan seperti utm_source) yang ikut tercatat bersama pesanan.</li>
+          <li>Sumber kunjungan (misalnya parameter iklan seperti utm_source) dan halaman yang Anda buka, diingat paling lama 60 hari dan ikut tercatat bersama pesanan dengan kode ref.</li>
         </ul>
         <h4>Tersimpan di perangkat Anda</h4>
-        <p class="txt">Tas belanja, rancangan, riwayat pesanan, dan pengaturan tampilan disimpan di browser perangkat ini, bukan di akun. Menghapus data situs di browser akan menghapusnya. Situs ini tidak memakai cookie iklan atau analitik pihak ketiga.</p>
+        <p class="txt">Tas belanja, rancangan, riwayat pesanan, dan pengaturan tampilan disimpan di browser perangkat ini, bukan di akun. Menghapus data situs di browser akan menghapusnya. Untuk mengukur iklan, situs ini dapat memakai Meta Pixel; selain itu tidak ada cookie iklan atau analitik pihak ketiga.</p>
         <h4>Untuk apa data dipakai</h4>
         <ul class="doc__l">
           <li>Memproses pesanan, pembayaran, dan pengiriman.</li>
@@ -493,6 +509,13 @@
       <header class="ph"><span class="ph__n"><svg><use href="#i-bag"/></svg></span><div><p class="ph__e">Tas belanja</p><h2 class="ph__t">Tas Anda <em id="bagItems">0</em></h2></div></header>
       <ul class="list" id="bagList"></ul>
       <div class="empty-card" id="bagEmpty"><p class="txt">Tas masih kosong.</p><div class="btns"><a class="btn btn--line" href="#/koleksi" data-go="koleksi"><span>Lihat koleksi</span></a><a class="btn btn--line" href="#/customize" data-go="customize"><span>Customize</span></a></div></div>
+      <!-- Simpan (♥) + Bandingkan — Ledger Confirmed 1 (17 Nov) -->
+      <section class="saved" id="savedSec" hidden aria-label="Disimpan">
+        <p class="og__h"><span>Disimpan</span><b id="savedN"></b></p>
+        <ul class="list list--saved" id="savedList"></ul>
+        <button class="btn btn--line btn--full" id="cmpBtn" type="button" disabled><svg><use href="#i-cmp"/></svg><span id="cmpLbl">Bandingkan</span></button>
+        <p class="note" id="cmpNote">Pilih 2–3 produk untuk dibandingkan.</p>
+      </section>
       <div class="foot" id="bagFoot">
         <dl class="kv kv--sum"><dt>Subtotal</dt><dd id="bagTotal">IDR 0</dd></dl>
         <p class="note">Ongkir &amp; pemasangan dihitung di checkout sesuai alamat.</p>
@@ -574,6 +597,19 @@
 </aside>
 
 <!-- Advance (halaman produk): Ke ruang & Tanya di kotak samping panel -->
+<!-- C132: foto & video ulasan layar penuh -->
+<!-- C133.9–10 (pemilik, 18 Nov): foto pembeli di kotak luas samping panel produk (menutup preview), tanpa lapisan gelap.
+     Mode grid = semua foto; mode satu = foto besar + ulasannya. Ponsel: kotak memenuhi layar. -->
+<section class="rvx" id="rvx" role="dialog" aria-label="Foto pembeli" aria-hidden="true" hidden>
+  <header class="rvx__h"><p id="rvxH"></p><div class="rvx__x"><button type="button" id="rvxG" aria-label="Semua foto" hidden><svg viewBox="0 0 14 14"><path d="M1.5 1.5h4.5v4.5h-4.5zM8 1.5h4.5v4.5h-4.5zM1.5 8h4.5v4.5h-4.5zM8 8h4.5v4.5h-4.5z"/></svg></button><button type="button" id="rvxC" aria-label="Tutup"><svg><use href="#i-close"/></svg></button></div></header>
+  <div class="rvx__g" id="rvxGrid"></div>
+  <div class="rvx__one" id="rvxOne" hidden>
+    <div class="rvx__img"><div class="rvx__m" id="rvxM"></div>
+      <button class="rvx__a rvx__a--p" type="button" id="rvxP" aria-label="Foto sebelumnya"><svg><use href="#i-back"/></svg></button>
+      <button class="rvx__a rvx__a--n" type="button" id="rvxN" aria-label="Foto berikutnya"><svg><use href="#i-arrow"/></svg></button></div>
+    <div class="rvx__t" id="rvxT"></div>
+  </div>
+</section>
 <aside class="adv" id="pdAdvBox" aria-hidden="true" data-mode="adv">
   <!-- urutan: ukuran (model 3D asli) → semua varian → warna kain & bantal (CUBIX) → warna kaki & base (tertutup) → Customize / Ke ruang / Tanya -->
   <div class="adv__main">
@@ -664,6 +700,7 @@
 <script src="js/logos.js"></script>
 <script src="js/pay.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/track.js"></script>
 <script src="js/app.js"></script>
 <script src="../shared/devkit/devkit.js"></script>
 </body>

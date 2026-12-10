@@ -99,8 +99,22 @@
     O.plinth = new T.Group();
     var disc = O.disc = shadowed(new T.Mesh(new T.CylinderGeometry(1, 1.02, .06, 128), softFloor(new T.MeshStandardMaterial({ color: col('#1c1814'), roughness: .5, metalness: .1, envMapIntensity: .3 }))));
     disc.position.y = .03; O.plinth.add(disc);
-    var rim = new T.Mesh(new T.TorusGeometry(1.004, .0035, 8, 200), new T.MeshStandardMaterial({ color: col('#c4a674'), metalness: 1, roughness: .3, envMapIntensity: 1.2 }));
+    var rim = new T.Mesh(new T.TorusGeometry(1.004, .002, 8, 256), new T.MeshStandardMaterial({ color: col('#c4a674'), metalness: 1, roughness: .3, envMapIntensity: 1.2 }));
     rim.rotation.x = Math.PI / 2; rim.position.y = .061; O.plinth.add(rim); O.rim = rim;
+    /* C138 (pemilik, 18 Nov: "garis outline kuning pada panggung harusnya lebih tipis"): podium diskala 1–3,4× di x/z, dulu tabung
+       garis ikut melebar (1–2,4 cm). Lingkaran tetap ikut ukuran podium, tetapi tebal tabung dikembalikan ke ukuran aslinya
+       (2 mm jari-jari = garis 4 mm) di vertex shader: posisi = arah radial × R + (offset tabung ÷ skala podium). */
+    var rimU = { uS: { value: 2 } };
+    rim.material.onBeforeCompile = function (sh) {
+      sh.uniforms.uS = rimU.uS;
+      sh.vertexShader = 'uniform float uS;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec2 rdir = normalize(position.xy); transformed.xy = rdir * 1.004 + (position.xy - rdir * 1.004) / max(uS, .001);');
+    };
+    rim.onBeforeRender = function () { rimU.uS.value = O.plinth.scale.x; };
+    rim.material.emissive.copy(col('#c4a674')); rim.material.emissiveIntensity = .35;   // C136.4: garis champagne podium sedikit menyala
+    /* C136.4 (pemilik, 18 Nov) glow panggung: pendar emas lembut di lantai tepat di luar tepi podium — bidang additive, bukan lampu,
+       jadi warna produk (kalibrasi WB C106) tidak berubah. Ikut skala podium; redup di tema terang (theme.halo). */
+    O.plGlow = new T.Mesh(new T.PlaneGeometry(2.56, 2.56), new T.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,0)'], [.76, 'rgba(0,0,0,0)'], [.79, 'rgba(222,192,140,.55)'], [.86, 'rgba(222,192,140,.16)'], [1, 'rgba(0,0,0,0)']]), transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+    O.plGlow.rotation.x = -Math.PI / 2; O.plGlow.position.y = .003; O.plGlow.renderOrder = 1; O.plinth.add(O.plGlow);
     O.plinth.scale.set(2, 1, 2);
     scene.add(O.plinth);
     O.blobTex = radial([[0, 'rgba(0,0,0,.75)'], [.5, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
@@ -211,7 +225,8 @@
     });
     // neon: halo & garis podium ikut warna
     if (O.halo) { var hc = neon ? c.clone().multiplyScalar(1.6) : new T.Color(1, 1, 1); tw(O.halo.material.color, { r: hc.r, g: hc.g, b: hc.b, duration: .5 }); }
-    if (O.rim) { O.rim.material.emissive.copy(neon ? c : new T.Color(0, 0, 0)); O.rim.material.emissiveIntensity = neon ? 1.2 : 1; }
+    if (O.rim) { O.rim.material.emissive.copy(neon ? c : col('#c4a674')); O.rim.material.emissiveIntensity = neon ? 1.2 : .35; }   // C136.4: champagne menyala lembut (dulu hitam)
+    if (O.plGlow) O.plGlow.material.color.copy(neon ? c : new T.Color(1, 1, 1));
   }
   function horizonColor(d) {
     var wc = col(THEMES[themeName].wall[2]);
@@ -747,7 +762,7 @@
     var blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: O.blobTex, transparent: true, depthWrite: false, opacity: .4 }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = LIFT + .002; blob.scale.set(size.x * 1.12, size.z * 1.2, 1); blob.userData.noPick = blob.userData.blob = true;
     g.add(blob);
-    g.userData = { bounds: { w: size.x, h: size.y, d: size.z }, spin: spin, mats: list, unit: s };
+    g.userData = { bounds: { w: size.x, h: size.y, d: size.z }, spin: spin, mats: list, unit: s, model: m };
     if (mov.length) g.userData.built = { motions: mov };
     applyWB(g);
     list.forEach(function (mt) { woodMat(mt); });   // kayu koleksi berlabel → pengaturan global
@@ -849,10 +864,13 @@
     if (prev !== obj) { st.zoom = 1; st.recenter = false; st.px = st.py = 0; st.camYawT = 0; st.camPitchT = 0; st.orbitMoved = false; }   // sudut kamera (geser latar) tidak terbawa ke produk berikutnya (Z0/Z4: bisa tampak belakang)
     if (prev && prev !== obj && prev !== O.map) sink(prev, function () { if (prev.userData.dispose) prev.userData.dispose(); });   // C105: prev === obj (tampil lagi) tidak pernah di-sink
     if (obj === O.map) { O.map.position.y = 0; O.map.visible = true; }
-    else if (prev !== obj) rise(obj, prev && prev !== O.map ? .45 : .1);
+    else if (prev !== obj || !obj.visible) rise(obj, prev && prev !== obj && prev !== O.map ? .45 : .1);   // CUBIX tersembunyi sejak awal (startEmpty) tetap naik
     setPlinth(obj.userData.bounds, kind !== 'map');
     var lamp = obj.userData.lamp;
     tw(LAMPK, { k: lamp && lamp.on && !lamp.dark ? lamp.dim || .3 : 1, duration: 1.6, ease: 'power2.inOut' });   // C78: lampu mulai mati → panggung normal; menyala → diredupkan
+    if (lamp && lamp.apply && prev !== obj && !lamp.on) {   // C113 (pemilik): "semua lampu defaultnya nyala" — menyala sesudah naik ke podium; ketuk = mati / nyala
+      if (G && !XW.reduced) G.delayedCall(1.1, function () { if (item === obj && !lamp.on && !lamp.userOff) lampSet(true, 1.1); }); else lampSet(true, 0);
+    }
     if (lamp && prev !== obj) lamp.props.forEach(function (mt) { mt.opacity = 0; tw(mt, { opacity: 1, duration: 1.6, delay: .7, ease: 'power2.out', onComplete: function () { if (mt.userData.solid) { mt.transparent = false; mt.needsUpdate = true; } } }); });
     if (lamp && lamp.wall) setPlinth(obj.userData.plinthB || obj.userData.bounds, true);   // C77 (pemilik): barang bertembok SELALU berpodium — tembok berdiri di atas podium
     // ruang (beberapa furnitur): tanpa podium, sorot utama lebih lebar
@@ -978,7 +996,7 @@
   }
   function humanPlace() {
     if (!HUM.g) return;
-    var vis = HUM.on && !!item && st.kind !== 'map';
+    var vis = HUM.on && !!item && item.visible && st.kind !== 'map';   // tidak berdiri sendirian di podium kosong (awal, sebelum produk naik)
     if (vis && !HUM.g.visible) HS.item = null;   // baru tampil lagi: langsung di tempat, tanpa geser dari posisi lama
     HUM.g.visible = vis;
     if (!vis) { if (HUM.line) humanLine(false); return; }
@@ -1523,16 +1541,23 @@
     // tidak ada sentuhan/gerak ≥ 10 dtk → render setengah kecepatan (GPU lebih dingin, baterai awet)
     var idle = now - XW.lastInput > 10000 && !st.drag && !(st.autoV > .001);   // C105: podium berputar otomatis → tetap 60 fps (setengah kecepatan = patah-patah)
     if (idle && (idleT ^= 1)) return;
-    var dt = Math.min(.05, (now - (last || now)) / 1000); last = now; frame++; clock += dt;
+    var rdt = Math.min(.25, (now - (last || now)) / 1000);   // C125: waktu nyata (maks. ¼ dtk, abaikan jeda pindah tab) untuk penghitung "berat"
+    var dt = Math.min(.05, rdt); last = now; frame++; clock += dt;
     if (!idle) dtAvg = lerp(dtAvg, dt * 1000, .05);
-    // turun kualitas otomatis bila lambat: pasca-proses (AO) dilepas lebih dulu (< ±42 fps), lalu resolusi & bayangan (< 31 fps)
-    if (!idle && frame > 150 && XW.quality > 0 && !XW.qLock && dtAvg > (PP.on ? 24 : 32)) { slow += dt; if (slow > 2.5) { setQuality(XW.quality - 1); slow = 0; XW.autoUp = 0; } } else slow = 0;
+    // turun kualitas otomatis bila lambat: hanya penuh → sedang (pasca-proses / AO dilepas, < ±42 fps).
+    // C125 (pemilik 8 Des): tidak turun diam-diam ke Ringan — bila masih berat (< ±31 fps) 4 dtk saat dipakai → XW.onLag
+    // (app menampilkan notifikasi "Pakai mode ringan", sekali per perangkat).
+    if (!idle && frame > 150 && XW.quality > 0 && !XW.qLock && dtAvg > (PP.on ? 24 : 32)) {
+      slow += rdt;
+      if (XW.quality >= 2 && slow > 2.5) { setQuality(1); slow = 0; XW.autoUp = 0; }
+      else if (XW.quality < 2 && slow > 4 && !XW.lagSent) { XW.lagSent = true; slow = 0; if (XW.onLag) XW.onLag(+dtAvg.toFixed(1)); }
+    } else slow = 0;
     // mulai ringan → naik ke kualitas penuh di belakang layar bila perangkat lancar (sekali turun, tidak naik lagi)
     if (!idle && XW.autoUp && !XW.qLock && frame > 240 && XW.quality < XW.autoUp && dtAvg < 18) { upT += dt; if (upT > 2) { setQuality(XW.quality + 1); upT = 0; frame = 151; } } else upT = 0;
     var k = 1 - Math.pow(.001, dt);
     mouse.sx = lerp(mouse.sx, mouse.x, k * .5); mouse.sy = lerp(mouse.sy, mouse.y, k * .5);
     L.key.intensity = mood.key * LAMPK.k; L.hemi.intensity = mood.hemi * (.4 + .6 * LAMPK.k); L.fill.intensity = mood.fill * LAMPK.k;   // LAMPK < 1: lampu menyala, panggung redup
-    O.halo.material.opacity = mood.halo * theme.halo; renderer.toneMappingExposure = mood.exp * theme.exp * (RS.on && st.kind === 'room' ? .8 : 1);   // ruangan: interior terang → paparan diturunkan
+    O.halo.material.opacity = mood.halo * theme.halo; if (O.plGlow) O.plGlow.material.opacity = .5 * Math.min(1, theme.halo * 1.2); renderer.toneMappingExposure = mood.exp * theme.exp * (RS.on && st.kind === 'room' ? .8 : 1);   // ruangan: interior terang → paparan diturunkan
     mats.fabric.envMapIntensity = .5 * mood.env / .42 * theme.env;
     if (item && item.userData.mats) item.userData.mats.forEach(function (mt) { if (mt.userData.env0 == null) mt.userData.env0 = mt.metalness > .5 ? 1.1 : .5; mt.envMapIntensity = mt.userData.env0 * mood.env / .42 * theme.env * (.35 + .65 * LAMPK.k); wbLight(mt); if (mt.__xcU) mt.__xcU.value = wbOk(mt) ? WBL.k : 0; });   // C106: WB cahaya per material (Customize & bagian baru ikut)
     WBL.k = lerp(WBL.k, WBL.kT, k * .4);
@@ -1859,12 +1884,16 @@
     if (window.XTEX) XTEX.setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
     try { ppInit(); } catch (e) { PP.ok = false; }
     mats.brass = new T.MeshStandardMaterial({ color: col('#b8924f'), metalness: 1, roughness: .28, envMapIntensity: 1 });
+    if (opts.refl != null) FR.lv = Math.max(0, Math.min(3, opts.refl | 0));   // C125: mode Ringan = tanpa pantulan → Reflector tidak dibuat
     buildLights(); buildRoom(); buildContact(); buildSofa(); buildMap(); floorRefl();
     // lantai & podium tetap memantulkan ruang lama → tampilan panggung gelap tidak berubah oleh HDRI
     if (O.roomEnv) { mats.floor.envMap = O.roomEnv; O.disc.material.envMap = O.roomEnv; }
     O.map.userData.bounds = { w: 12, h: 1, d: 4 };
     item = O.cubix;
     setPlinth(cubixBounds(), true, 0);
+    // pemilik 18 Nov: "kenapa saat awal tidak langsung muncul sofa guise? melainkan produk lain dulu? salah."
+    // Panggung dibuka dengan produk beranda (GUISE) → CUBIX disembunyikan di bawah lantai sampai halaman CUBIX memanggilnya.
+    if (opts.startEmpty) { O.cubix.visible = false; O.cubix.position.y = -1.6; }
     if (T.OrbitControls) {
       controls = new T.OrbitControls(camera, canvas);
       controls.enabled = false; controls.enableDamping = true; controls.dampingFactor = .07;
@@ -2048,7 +2077,7 @@
         else if (st.kind === 'cubixcfg' && !cfgAt(e.clientX, e.clientY)) { CFG.sel = null; cfgMark(); if (XW.onCfgPick) XW.onCfgPick(null); }
         else if (mo) { toggleMotion(mo); if (XW.onMotion) XW.onMotion(mo); }
         else if (humanAt(e.clientX, e.clientY)) humanLine(!HUM.line);
-        else if (lampAt(e.clientX, e.clientY)) lampSet(!item.userData.lamp.on);   // C78: ketuk lampu = nyala / mati
+        else if (lampAt(e.clientX, e.clientY)) { item.userData.lamp.userOff = item.userData.lamp.on; lampSet(!item.userData.lamp.on); }   // C78: ketuk lampu = nyala / mati
         else { var k = hit(e.clientX, e.clientY); if (k && XW.onPick) XW.onPick(k); }
       }
       down = null;
@@ -2081,7 +2110,7 @@
   };
   XW.showCubix = function () {
     req++;
-    if (item === O.cubix) { frameItem(null, 1.2); return; }
+    if (item === O.cubix && O.cubix.visible) { frameItem(null, 1.2); return; }
     present('cubix', O.cubix);
   };
   // produk tanpa model 3D: foto apa adanya (latar tidak dipotong) dalam bingkai di atas penyangga
@@ -2303,11 +2332,14 @@
       cl.rotation.x = Math.PI / 2; cl.position.y = ceilTop = box.max.y + .002; cl.userData.shellCeil = true;
       if (blob) { blob.visible = false; blob.userData.blobOff = true; }
     } else if (mount === 'table') {   // meja samping kecil
+      /* pemilik 5 Des (K40): tiang tengah hitam menyatu dengan tangkai lampu → rangka seperti meja nested bulat ROULED:
+         daun kayu bulat, cincin besi tipis di bawah daun, 4 kaki ramping di tepi (masuk 2,2 cm dari tepi daun), cincin di lantai */
       var r = Math.max(.19, Math.max(sz.x, sz.z) / 2 + .08);
       var tm = new T.MeshStandardMaterial({ color: col('#3d2c22'), roughness: .5, metalness: 0 }), mm = new T.MeshStandardMaterial({ color: col('#1b1815'), roughness: .35, metalness: .8 });
-      var top = add(new T.Mesh(new T.CylinderGeometry(r, r, .028, 64), tm)); top.position.y = LIFT + TABLE_H - .014; top.castShadow = true;
-      var leg = add(new T.Mesh(new T.CylinderGeometry(.018, .018, TABLE_H - .04, 20), mm)); leg.position.y = LIFT + TABLE_H / 2; leg.castShadow = true;
-      var base = add(new T.Mesh(new T.CylinderGeometry(r * .62, r * .66, .018, 56), mm)); base.position.y = LIFT + .009;
+      var topT = .028, rr = r - .022, rod = .0055, legH = TABLE_H - topT - 2 * rod;
+      var top = add(new T.Mesh(new T.CylinderGeometry(r, r, topT, 64), tm)); top.position.y = LIFT + TABLE_H - topT / 2; top.castShadow = true;
+      [LIFT + TABLE_H - topT - rod, LIFT + rod].forEach(function (y) { var rg = add(new T.Mesh(new T.TorusGeometry(rr, rod, 10, 96), mm)); rg.rotation.x = Math.PI / 2; rg.position.y = y; rg.castShadow = true; });
+      for (var li = 0; li < 4; li++) { var la = Math.PI / 4 + li * Math.PI / 2, lg = add(new T.Mesh(new T.CylinderGeometry(rod, rod, legH, 12), mm)); lg.position.set(Math.cos(la) * rr, LIFT + rod + legH / 2, Math.sin(la) * rr); lg.castShadow = true; }
       if (blob) blob.scale.set(r * 2.6, r * 2.6, 1);
     }
     // menyala: material lampu (LED / diffuser / kap / cat terang) bercahaya; sumber cahaya di bagian lampu
@@ -2331,7 +2363,8 @@
     if (em.isEmpty() && (mount === 'floor' || mount === 'table') && sz.y > .5) { var cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2; em.set(new T.Vector3(cx - .008, box.min.y + sz.y * .2, cz - .008), new T.Vector3(cx + .008, box.max.y - .01, cz + .008)); }
     var esz = em.isEmpty() ? null : em.getSize(new T.Vector3()), ec = em.isEmpty() ? null : em.getCenter(new T.Vector3());
     var dims = esz ? [['x', esz.x], ['y', esz.y], ['z', esz.z]].sort(function (a, b2) { return b2[1] - a[1]; }) : null;
-    var line = dims && dims[0][1] > .2 && dims[0][1] > dims[1][1] * 4 && (dims[1][1] < .06 || dims[2][1] < .02) ? dims[0][0] : null;   // batang: sumbu terpanjang ≥ 4× lainnya DAN tipis (< 6 cm) atau pipih (< 2 cm) — heliks S88 (±19 × 19 cm) bukan batang (C77)
+    var line = dims && dims[0][1] > .2 && ((dims[1][1] < .06 && dims[0][1] > dims[1][1] * 4) || (dims[2][1] < .02 && dims[0][1] > dims[1][1] * 8)) ? dims[0][0] : null;   // C113: cincin pipih (AETHER CLOUD Q1, 7 × 38 cm) bukan batang — dulu jadi tongkat putih di bawah cincin
+    var loop = !line && dims && dims[0][1] > .2 && dims[2][1] < .02 && dims[1][1] > .04;   // C113: LED berbentuk lingkar pipih → LED itu sendiri yang berpendar   // batang: sumbu terpanjang ≥ 4× lainnya DAN tipis (< 6 cm) atau pipih (< 2 cm) — heliks S88 (±19 × 19 cm) bukan batang (C77)
     var pos = ec ? ec.clone() : new T.Vector3(0, mount === 'ceiling' ? box.min.y + .04 : mount === 'wall' ? (box.min.y + box.max.y) / 2 : box.max.y - sz.y * .08, 0);
     if (mount === 'ceiling' && ec && !line) pos.y = em.min.y + .02;
     var wallZ = box.min.z;
@@ -2369,6 +2402,10 @@
         spin.add(pg);
       });
       props.push(gm);
+    } else if (loop) {   // C113 (pemilik): Q1 — cahaya dari LED putihnya: binar mengikuti bentuk lingkar + titik cahaya sepanjang lingkar, bukan bola cahaya
+      for (var li = 0; li < 3; li++) { var lpl = new T.PointLight(LAMP_C, .55, 1.4, 2); lpl.position.set(ec.x, em.min.y + esz.y * (li + .5) / 3, ec.z + .02); spin.add(lpl); }
+      if (mount === 'ceiling') { var lsp = new T.SpotLight(LAMP_C, 1.6, 4, .8, .9, 1.6); lsp.position.set(ec.x, em.min.y + .02, ec.z); lsp.target.position.set(ec.x, 0, ec.z); spin.add(lsp, lsp.target); }
+      shapeGlow(spin, emo).forEach(function (q) { props.push(q.material); });
     } else if (esz && esz.y > .5 && mount === 'floor') {   // C77: pemancar tinggi berbentuk (heliks S88): bentuk pemancar SENDIRI yang menyala —
       for (var hi = 0; hi < 4; hi++) {                      //   4 titik cahaya sepanjang tinggi, tanpa garis lurus / pendar bulat besar
         var hpl = new T.PointLight(LAMP_C, .5, 1.6, 2); hpl.position.set(ec.x, em.min.y + esz.y * (hi + .5) / 4, ec.z); spin.add(hpl);
@@ -2377,6 +2414,8 @@
     } else {
       var pl = new T.PointLight(LAMP_C, mount === 'ceiling' ? 2.2 : 1.6, mount === 'wall' ? .9 : 2.6, 2); pl.position.copy(pos); if (mount === 'wall') pl.position.z = Math.max(wallZ + .08, pos.z); spin.add(pl);
       if (mount === 'ceiling') { var sp = new T.SpotLight(LAMP_C, 2.4, 5, .9, .85, 1.6); sp.position.copy(pos); sp.target.position.set(pos.x, 0, pos.z); spin.add(sp, sp.target); }
+      var raised = (mount === 'floor' || mount === 'table') && ec && ec.y > LIFT + .6;   // C113 (pemilik: X4 'belum menyala'): lampu lantai berkap tinggi — kolam cahaya ke bawah & pendar di bibir bawah kap
+      if (raised) { var dsp = new T.SpotLight(LAMP_C, 3.2, 4.2, .75, .95, 1.4); dsp.position.set(pos.x, em.min.y, pos.z); dsp.target.position.set(pos.x, 0, pos.z); spin.add(dsp, dsp.target); pos = pos.clone(); pos.y = em.min.y - .02; }
       var gl = new T.Sprite(new T.SpriteMaterial({ map: glow(), color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0 }));
       var gs = esz ? Math.max(.14, Math.min(Math.max(esz.x, esz.y, esz.z), .6) * 1.15) : .26;
       gl.scale.set(gs, gs, 1); gl.position.copy(pos); gl.userData.noPick = true; gl.renderOrder = 30; spin.add(gl); props.push(gl.material);
@@ -2393,16 +2432,44 @@
     if (wash) g.userData.bounds.yaw = -.1;   // dinding hampir menghadap kamera (seperti foto referensi)
   }
   // model 3D asli; bila gagal dimuat (belum ada / rusak / dibuka dari file://) kembali ke foto
+  /* C113 (pemilik): "semua produk dengan variant, transisinya tidak membuatnya kembali masuk dan keluar, tapi disesuaikan dengan
+     apa yang sudah keluar" — varian berupa GLB lain dari produk yang sama (POEL 90–200 cm, GEOM warna, modul lemari POEL) tidak lagi
+     turun & naik ulang: model baru dipasang di spin yang sama lalu morphBuilt (sama dengan Customize) mencocokkan bagian — bagian sama
+     bergeser / melar ke ukuran baru dan warnanya berganti, bagian baru (bantal kedua) tumbuh bawah → atas satu per satu, bagian yang
+     tidak ada lagi menyusut atas → bawah. Lampu, tembok, set ROULED & gerak terbatas tetap memakai jalur lama. */
+  var VMORPH_K = 2;   // varian produk: gerak ±1,1 dtk, warna ±0,9 dtk, ease sinus (Customize tetap cepat)
+  function morphVariant(prev, g, p) {   // g: model baru yang sudah lengkap (lampu, tembok, warna) tetapi belum tampil
+    if (!G || XW.reduced || !prev || prev !== item || st.kind !== 'model' || !prev.visible || prev.userData.pid !== p.id || prev.userData.vs || g.userData.vs) return false;
+    var spinA = prev.userData.spin, spinB = g.userData.spin, mA = prev.userData.model, mB = g.userData.model;
+    if (!spinA || !spinB || !mA || !mB || mA.parent !== spinA) return false;
+    mphKill(true);
+    var wasOn = !!(prev.userData.lamp && prev.userData.lamp.on);
+    // perlengkapan panggung lama (tembok lampu, plafon, sumber cahaya, pendar) diganti milik model baru
+    spinA.children.slice().forEach(function (o) { if (o !== mA) { spinA.remove(o); if (o.geometry) o.geometry.dispose(); } });
+    spinB.children.slice().forEach(function (o) { spinB.remove(o); spinA.add(o); });
+    var K = VMORPH_K * (p.morphSlow || 1);   // C114 pemilik: "transisi pada variant switching itu di perhalus sangat"; KYOUKAI lebih pelan lagi
+    var ok = morphBuilt({ group: mA, dispose: function () { if (mA.parent) mA.parent.remove(mA); } }, { group: mB }, spinA, K);
+    if (!ok && mA.parent) mA.parent.remove(mA);
+    ['model', 'bounds', 'unit', 'mats', 'built', 'lamp', 'ceilY', 'plinthB'].forEach(function (k) { if (g.userData[k] !== undefined) prev.userData[k] = g.userData[k]; else delete prev.userData[k]; });
+    var lamp = prev.userData.lamp;
+    if (lamp && lamp.apply) { if (wasOn || !lamp.userOff) { lamp.on = true; lamp.k = 1; lamp.apply(); } }
+    var b = prev.userData.bounds, blob = prev.children.filter(function (o) { return o.userData.blob; })[0], blobB = g.children.filter(function (o) { return o.userData.blob; })[0];
+    if (blob) { blob.visible = !blobB || blobB.visible; blob.userData.blobOff = blobB && blobB.userData.blobOff; if (!blob.userData.blobOff) tw(blob.scale, { x: b.w * 1.12, y: b.d * 1.2, duration: .55 * K, ease: 'sine.inOut' }); }
+    setPlinth(prev.userData.plinthB || b, true, .55 * K); humanPlace(); frameItem(b, Math.max(1.2, .55 * K + .1));
+    g.userData.dispose();
+    return true;
+  }
   XW.showModel = function (p, url, photo, hexStr, kind, show) {   // show { all: [nama bagian], on: [yang tampil] } — set ROULED (vshow)
-    var my = ++req;
+    var my = ++req, prev = item;
     return getModel(url).then(function (s) {
       if (my !== req) return;
-      var g = makeModel(s, p);
+      var g = makeModel(s, p); g.userData.pid = p.id;
       if (show && show.all && show.all.length) { vsInit(g, show.all); vsShow(g, show.on || show.all, false); }
       setupMirrors(g);
       stageLamp(g, p); stageWallDecor(g, p);
-      g.visible = false; scene.add(g);
       tintModel(g, hexStr, 0, undefined, kind);
+      if (!show && morphVariant(prev, g, p)) return;   // C113: varian produk yang sama → berganti di tempat
+      g.visible = false; scene.add(g);
       present('model', g);
     }, function (e) {
       if (my !== req) return;
@@ -2914,10 +2981,11 @@
       if (!o.isMesh || !o.visible || !o.geometry) return;
       for (var q = o.parent; q && q !== group; q = q.parent) if (!q.visible) return;
       var g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
-      var bb = g.boundingBox, c = bb.getCenter(new T.Vector3()), s = bb.getSize(new T.Vector3()).multiply(o.scale);
+      var ws = o.getWorldScale(new T.Vector3()), ps = ws.clone().divide(o.scale);   // C113: skala dunia — varian GLB produk menyimpan skala di node induk (POEL 90 → 200 cm)
+      var bb = g.boundingBox, c = bb.getCenter(new T.Vector3()), s = bb.getSize(new T.Vector3()).multiply(ws);
       var wc = c.clone().applyMatrix4(o.matrixWorld), wq = o.getWorldQuaternion(new T.Quaternion()), t = o.userData.mphT, wcT = wc, sT = s;
       // morph sebelumnya terputus: cocokkan menurut bentuk tujuannya, mulai dari bentuk saat ini (gerak berlanjut, tidak tumbuh ulang dari nol)
-      if (t) { sT = bb.getSize(new T.Vector3()).multiply(t.S); wcT = o.parent.localToWorld(c.clone().multiply(t.S).applyQuaternion(o.quaternion).add(t.P)); }
+      if (t) { sT = bb.getSize(new T.Vector3()).multiply(t.S).multiply(ps); wcT = o.parent.localToWorld(c.clone().multiply(t.S).applyQuaternion(o.quaternion).add(t.P)); }
       out.push({ o: o, gc: c, s: s, wc: wc, wq: wq, bb: bb, sT: sT, wcT: wcT, wb: bb.clone().applyMatrix4(o.matrixWorld) });
     });
     return out;
@@ -2954,7 +3022,8 @@
     if (MPH.tl) { MPH.tl.kill(); MPH.tl = null; }
     if (final) MPH.ghosts.splice(0).forEach(function (gh) { if (gh.group.parent) gh.group.parent.remove(gh.group); gh.dispose(); });
   }
-  function morphBuilt(oldB, newB, spin) {
+  function morphBuilt(oldB, newB, spin, k) {   // k: pengali durasi (Customize 1; varian produk lebih pelan & halus, C114)
+    k = k || 1; var eM = k > 1 ? 'sine.inOut' : 'power3.inOut', eG = k > 1 ? 'power2.out' : 'power3.out';
     var A = mphParts(oldB.group), B = mphParts(newB.group);
     if (!A.length || !B.length || A.length * B.length > 360000) return false;
     var box = new T.Box3().setFromObject(newB.group).union(new T.Box3().setFromObject(oldB.group)), diag = Math.max(.3, box.getSize(mv3).length());
@@ -2970,6 +3039,13 @@
     pairs.sort(function (p, q) { return p[0] - q[0]; });
     var mA = [], mB = [];
     pairs.forEach(function (p) { if (mA[p[1]] == null && mB[p[2]] == null) { mA[p[1]] = p[2]; mB[p[2]] = p[1]; } });
+    // C114: varian produk — bagian yang ukurannya jauh beda (KYOUKAI 240 → 60 cm) tetap berpasangan bila materialnya sama & tunggal → menyusut/memanjang di tempat, tidak hilang-muncul
+    if (k > 1) B.forEach(function (b, j) {
+      var nm = mB[j] == null && b.o.material && b.o.material.name, c = [];
+      if (!nm) return;
+      A.forEach(function (a, i) { if (mA[i] == null && a.o.material && a.o.material.name === nm && Math.abs(a.wq.dot(b.wq)) >= .995) c.push(i); });
+      if (c.length === 1) { mA[c[0]] = j; mB[j] = c[0]; }
+    });
     var moves = [], grows = [], shrinks = [], tints = [];
     B.forEach(function (b, j) {
       var o = b.o, P1 = o.position.clone(), S1 = o.scale.clone();
@@ -2989,21 +3065,21 @@
     // bagian lama yang menyusut tetap di grup lamanya sampai selesai; sisanya disembunyikan
     var ghost = { group: oldB.group, dispose: function () { oldB.dispose(); } };
     MPH.ghosts.push(ghost);
-    var tl = G.timeline({ onComplete: function () { MPH.tl = null; B.forEach(function (b) { delete b.o.userData.mphT; }); mphKill(true); } }), D = .55, late = grows.length ? .14 : 0;   // yang baru mulai dulu, yang lama menyusul hilang → tak ada saat furnitur melayang tanpa penopang
+    var tl = G.timeline({ onComplete: function () { MPH.tl = null; B.forEach(function (b) { delete b.o.userData.mphT; }); mphKill(true); } }), D = .55 * k, late = grows.length ? .14 * k : 0;   // yang baru mulai dulu, yang lama menyusul hilang → tak ada saat furnitur melayang tanpa penopang
     var lerpV = function (o, P0, S0, P1, S1, t) { o.position.lerpVectors(P0, P1, t); o.scale.lerpVectors(S0, S1, t); };
     moves.forEach(function (m) { lerpV(m.o, m.P0, m.S0, m.P1, m.S1, 0); });
-    if (moves.length) { var pm = { t: 0 }; tl.to(pm, { t: 1, duration: D, ease: 'power3.inOut', onUpdate: function () { moves.forEach(function (m) { lerpV(m.o, m.P0, m.S0, m.P1, m.S1, pm.t); }); } }, 0); }
+    if (moves.length) { var pm = { t: 0 }; tl.to(pm, { t: 1, duration: D, ease: eM, onUpdate: function () { moves.forEach(function (m) { lerpV(m.o, m.P0, m.S0, m.P1, m.S1, pm.t); }); } }, 0); }
     var block = function (c, from, to, at, dur, ease, end) { var q = { s: from }; c.items.forEach(function (g) { mphSquash(g, from); }); tl.to(q, { s: to, duration: dur, ease: ease, onUpdate: function () { c.items.forEach(function (g) { mphSquash(g, q.s); }); }, onComplete: end && function () { c.items.forEach(end); } }, at); };
     // menutup: urutan terbalik (atas dulu, kanan dulu), satu blok per giliran
     // C105: jeda dipadatkan (bukan dipotong) → blok ke-5 dst. tidak lagi mulai bersamaan; total tetap ±.35 / .4 dtk
     var cS = mphClusters(shrinks, spin).reverse(), cG = mphClusters(grows, spin);
-    cS.forEach(function (c, i) { block(c, 1, 0, late + i * Math.min(.07, .35 / cS.length), .32, 'power2.out', function (g) { g.p.o.visible = false; }); });
+    cS.forEach(function (c, i) { block(c, 1, 0, late + i * Math.min(.07, .35 / cS.length) * k, .32 * k, 'power2.out', function (g) { g.p.o.visible = false; }); });
     // tumbuh: kolom kiri → kanan, tiap kolom dari bawah → atas; satu per satu
-    cG.forEach(function (c, i) { block(c, 0, 1, i * Math.min(.08, .4 / cG.length), .5, 'power3.out'); });
+    cG.forEach(function (c, i) { block(c, 0, 1, i * Math.min(.08, .4 / cG.length) * k, .5 * k, eG); });
     tints.forEach(function (t) {
       var m = t.m, tgt = m.color.clone(), last = t.from.clone(), q = { t: 0 };
       m.color.copy(last);
-      tl.to(q, { t: 1, duration: .45, ease: 'power2.inOut', onUpdate: function () {
+      tl.to(q, { t: 1, duration: .45 * k, ease: k > 1 ? 'sine.inOut' : 'power2.inOut', onUpdate: function () {
         if (!m.color.equals(last)) tgt.multiply(new T.Color(m.color.r / Math.max(1e-4, last.r), m.color.g / Math.max(1e-4, last.g), m.color.b / Math.max(1e-4, last.b)));   // material diubah dari luar (tekstur termuat: warna ×0,9)
         m.color.copy(t.from).lerp(tgt, q.t); last.copy(m.color);
       } }, 0);

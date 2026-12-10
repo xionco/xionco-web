@@ -51,3 +51,21 @@ __pycache__/
 # salinan versi lama untuk dilihat (Developer Settings > Versi git) - lokal saja, tidak ikut online
 v5-b/
 v5-b.tmp-*/
+
+# C122: cadangan model sebelum dibangun ulang (lokal saja)
+data/source/model-prev/
+
+# catatan kerja pemilik & Claude — tidak pernah online (folder situs = folder repo, semua yang di-commit tayang)
+/CLAUDE.md
+/Ledger.vbs
+/ledger/
+/informasi/
+/DAFTAR-PERBAIKAN.md
+/.impeccable/
+# salinan uji coba situs (lokal)
+/v5-unslop/
+# bahan mentah: ulasan marketplace (sumber assets/reviews), foto referensi, render tinjauan
+data/source/ulasan/
+data/source/uph-review/
+data/source/galeri-ref/
+data/source/model-review/

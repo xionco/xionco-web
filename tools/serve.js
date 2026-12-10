@@ -18,7 +18,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const ai3d = require('./ai3d');
-const quotes = require('./quotes');   // penawaran harga khusus (server tiruan)
+const quotes = require('./quotes');
+const funnelApi = require('./funnel');   // alur iklan → pesanan: event, pesanan situs, kode ref (tiruan worker/funnel.js)   // penawaran harga khusus (server tiruan)
 const staging = require('./staging');
 const shopImg = require('./shopimg');   // foto referensi xionco.shop (Developer Settings › Foto referensi)
 const specsApi = require('./specs');   // ukuran & material produk (Developer Settings › Ukuran & material)
@@ -84,6 +85,7 @@ function listAssets() {
 }
 
 function api(req, res, p) {
+  if (p === '/api/t' || p === '/api/order' || p.indexOf('/api/ref/') === 0) return funnelApi.handle(req, res, p, send, isLocalHost);
   if (p.indexOf('/api/pub/') === 0 || p === '/api/quotes' || p.indexOf('/api/quotes/') === 0) return quotes.handle(req, res, p, send, isLocalHost);   // publik + admin penawaran
   if (!isLocalHost(req)) return send(res, 403, { ok: false, error: 'Hanya dari localhost' });
   // penulisan butuh header khusus → permintaan dari situs lain diblokir browser (CORS)

@@ -282,7 +282,7 @@
       var mount = c.mount || 'plinth', y0 = 0, inc = hasX('mattressinc');
       var hbOnly = s === 'headboard', plat = s === 'platform';
       var BM = plat ? Wd : F;
-      var legM = c.legFinish === 'metal' ? METAL() : c.legFinish === 'same' ? F : Wd;
+      var legM = c.leg === 'round' || c.legFinish === 'metal' ? METAL() : c.legFinish === 'same' ? F : Wd;   // C116: pin ramping = logam
       var g = new T.Group(); root.add(g);
       var mt = Hb, st = c.storage || 'none', lift = !plat && !hbOnly && st === 'lift', LIFT = null;
       if (hbOnly) { box(g, W, Hb, L, ghost(), 0, Hb / 2, 0, .02).castShadow = false; }
@@ -511,7 +511,7 @@
           bx(g, ix0 + .018, .06, zb + .01, ix0 + shW - .018, yU - .018, zb + .022, Wd, .002);
           [.3, .55, .8].forEach(function (f) { bx(g, ix0 + .018, yU * f - .009, zb + .022, ix0 + shW - .018, yU * f + .009, zb + .35, Wd, .002); });
           bx(g, ix0 + shW, dk - .03, zb + pt, ix1, dk, zb + pt + dd, Wd, .006);
-          leg(g, 'straight', ix1 - .03, zb + pt + dd - .03, dk - .03, Wd);
+          leg(g, 'straight', ix1 - .05, zb + pt + dd - .05, dk - .03, Wd);   // C116: kaki meja loteng masuk dari tepi daun
           bx(g, ix0 + shW + .02, dk - .25, zb + pt, ix1 - .02, dk - .03, zb + pt + .018, Wd, .003);   // panel belakang
           drawer(g, ix1 - .3, dk - .08, zb + pt + dd - .02, .42, .09, .4, 0, Wd, .26);
         } else if (below === 'wardrobe') {

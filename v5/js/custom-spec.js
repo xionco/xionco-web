@@ -18,7 +18,7 @@
   // kain xionco.shop (Vienna) + faux leather Cherokee — warna dari varian produk; plus jenis kain lain
   var UPH = [
     O('vienna', 'Fabric Vienna', 'Vienna fabric', { f: 1, colors: [
-      O('black', 'Vienna Black', 0, { hex: '#212121' }), O('graphite', 'Vienna Graphite', 0, { hex: '#4d4d4d' }), O('midgrey', 'Vienna Mid Grey', 0, { hex: '#a8a8a8' }),
+      O('black', 'Vienna Black', 0, { hex: '#212121' }), O('graphite', 'Vienna Graphite', 0, { hex: '#4d4d4d' }), O('midgrey', 'Vienna Mid Grey', 0, { hex: '#868686' }),
       O('ivory', 'Vienna Ivory', 0, { hex: '#e3ded0' }), O('custard', 'Vienna Custard', 0, { hex: '#ead592' }), O('brown', 'Vienna Brown', 0, { hex: '#473323' }),
       O('blue', 'Vienna Blue', 0, { hex: '#003a5f' }), O('moss', 'Vienna Moss', 0, { hex: '#a3ae6d' }), O('kiwi', 'Vienna Kiwi', 0, { hex: '#ab9952' }), O('red', 'Vienna Red', 0, { hex: '#932221' })] }),
     O('cherokee', 'Faux leather Cherokee', 'Cherokee faux leather', { s: 'Faux leather', se: 'Faux leather', f: 1.08, leather: true, colors: [
@@ -58,7 +58,16 @@
     O('terrazzo', 'Terrazzo', 'Terrazzo', { hex: '#ddd6c9', speck: true, f: 1.35 }), O('slate', 'Sintered stone Dark Slate', 'Sintered stone, dark slate', { hex: '#3a3a3a', vein: '#555352', f: 1.45 })
   ];
   /* tekstur yang di-Acc (Developer Settings › Aset material) → pilihan tambahan; warna asli tekstur, kartu memakai gambar kecilnya */
+  // C116: swatch tambahan yang warnanya hampir sama dengan yang sudah ada (ΔE76 < 2,5) tidak ditawarkan — pilihan berefek hampir nol
+  var lab = function (h) {
+    var v = [1, 3, 5].map(function (i) { var c = parseInt(String(h).replace('#', '').substr(i - 1, 2), 16) / 255; return c > .04045 ? Math.pow((c + .055) / 1.055, 2.4) : c / 12.92; });
+    var X_ = (v[0] * .4124 + v[1] * .3576 + v[2] * .1805) / .95047, Y_ = v[0] * .2126 + v[1] * .7152 + v[2] * .0722, Z_ = (v[0] * .0193 + v[1] * .1192 + v[2] * .9505) / 1.08883;
+    var f = function (t) { return t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    return [116 * f(Y_) - 16, 500 * (f(X_) - f(Y_)), 200 * (f(Y_) - f(Z_))];
+  };
+  var nearDup = function (list, hex) { if (!hex) return false; var a = lab(hex); return list.some(function (o) { if (!o.hex) return false; var b = lab(o.hex); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 2.5; }); };
   (window.XTEX_EXTRA || []).forEach(function (x) {
+    if (nearDup(x.g === 'kayu' ? WOOD : x.g === 'batu' ? STONE : x.g === 'logam' ? METAL : [], x.hex)) return;
     var o = O(x.set, x.l, x.l, { hex: x.hex, tex: x.set, f: x.f });
     if (x.g === 'kayu') WOOD.push(o);
     else if (x.g === 'batu') { o.vein = x.hex; STONE.push(o); }
@@ -85,6 +94,13 @@
   var LEGLESS = /^(plinth|metalplinth|floating|hidden|pedestal|swivel|skirt)$/;
   var NOFIN = /^(plinth|metalplinth|floating|skirt|conic|openFrame)$/;   // tanpa pilihan material kaki
   var CAPLEG = /^(tapered|turned|conic|block|splay)$/;                     // kaki yang bisa diberi sepatu kuningan / roda
+  // C116 pemilik: bahan kaki diputuskan SATU kontrol saja. Bentuk kaki = bentuk (nama tanpa bahan); bahannya di 'Material kaki'.
+  // Bentuk yang hanya ada dalam logam / kayu -> pilihan bahan lain disembunyikan (bukan ditawarkan lalu diabaikan).
+  var METAL_LEG = /^(round|hairpin|sled|uSled|conic|openFrame|pin)$/;   // hanya logam: 'Material kaki' disembunyikan, langsung swatch besi
+  var WOOD_LEG = /^(turned|bun|slab|xcampaign|compass)$/;               // hanya kayu (atau senada badan): tanpa pilihan besi
+  var NOLEGMAT = /^(metalplinth|floating|hidden|skirt)$/;                 // bukan kaki / tersembunyi: tanpa pilihan bahan
+  var legWood = function (c) { return !!c.leg && !METAL_LEG.test(c.leg) && !NOLEGMAT.test(c.leg) && c.legFinish === 'wood'; };
+  var legMetal = function (c) { return !!c.leg && (METAL_LEG.test(c.leg) || c.leg === 'metalplinth' || c.legFinish === 'metal' && !NOLEGMAT.test(c.leg) && !WOOD_LEG.test(c.leg)); };
   // sandaran berlapis rata → semua tufting; scallop → channel tegak; bantal lepas → kancing/channel datar/biscuit
   var TIGHTBACK = /^(tight|low|camel|wavy|upholstered|tub|floatPad)$/;
   var tb = function (re) { return function (c) { return TIGHTBACK.test(c.back) || re.test(c.back || ''); }; };
@@ -107,7 +123,9 @@
     color2: { id: 'color2', step: 'material', type: 'swatch', l: 'Warna kedua', en: 'Second colour', opts: function (c) { var u = UPH.filter(function (x) { return x.id === c.uph; })[0] || UPH[0]; return u.colors; }, when: function (c) { return has(c, 'trim', 'twoTone'); } },
     wood: { id: 'wood', step: 'material', type: 'swatch', l: 'Kayu', en: 'Wood', opts: WOOD },
     metal: { id: 'metal', step: 'material', type: 'swatch', l: 'Finishing besi', en: 'Metal finish', opts: METAL },
-    legFinish: { id: 'legFinish', step: 'material', type: 'chips', l: 'Material kaki', en: 'Leg material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi / logam', 'Metal'), O('same', 'Sama dengan badan', 'Same as body', { s: 'Sama badan', se: 'As body' })], when: function (c) { return c.leg && !/^(plinth|floating|hidden)$/.test(c.leg) && !NOFIN.test(c.leg); } },
+    legFinish: { id: 'legFinish', step: 'detail', type: 'chips', l: 'Material kaki', en: 'Leg material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi / logam', 'Metal', { when: function (c) { return !WOOD_LEG.test(c.leg || ''); } }),
+      O('same', 'Sama dengan badan', 'Same as body', { s: 'Sama badan', se: 'As body', when: function (c) { return c.sub !== 'bench' || c.top === 'upholstered'; } })],
+      when: function (c) { return !!c.leg && !METAL_LEG.test(c.leg) && !NOLEGMAT.test(c.leg); } },
 
     // kenyamanan
     fill: { id: 'fill', step: 'detail', type: 'chips', l: 'Isian dudukan', en: 'Seat fill', opts: [
@@ -135,20 +153,20 @@
 
     // kaki (daftar dasar — tiap sub menambah / mengurasi)
     leg: { id: 'leg', step: 'detail', type: 'chips', l: 'Bentuk kaki / base', en: 'Leg / base style', opts: [
-      O('tapered', 'Kayu tapered', 'Tapered wood'), O('straight', 'Kayu lurus', 'Straight wood'), O('block', 'Blok kotak', 'Block'), O('round', 'Besi bulat', 'Round metal'),
-      O('hairpin', 'Hairpin', 'Hairpin'), O('sled', 'Sled / rangka U', 'Sled frame'), O('plinth', 'Plinth tertutup', 'Closed plinth'), O('metalplinth', 'Plinth logam (kuningan)', 'Metal plinth (brass)', { add: 450000, s: 'Plinth logam', se: 'Metal plinth' }), O('floating', 'Tersembunyi (melayang)', 'Hidden (floating)', { s: 'Melayang', se: 'Floating' })] }
+      O('tapered', 'Tapered', 'Tapered'), O('straight', 'Lurus kotak', 'Straight'), O('block', 'Blok kotak', 'Block'), O('round', 'Pin ramping (logam)', 'Slim pin (metal)', { s: 'Pin ramping', se: 'Slim pin' }),
+      O('hairpin', 'Hairpin', 'Hairpin'), O('sled', 'Sled / rangka U (logam)', 'Sled frame (metal)', { s: 'Sled', se: 'Sled' }), O('plinth', 'Plinth tertutup', 'Closed plinth'), O('metalplinth', 'Plinth logam', 'Metal plinth', { add: 450000, s: 'Plinth logam', se: 'Metal plinth' }), O('floating', 'Tersembunyi (melayang)', 'Hidden (floating)', { s: 'Melayang', se: 'Floating' })] }
   };
   function g(id, over) { var o = {}; for (var k in G[id]) o[k] = G[id][k]; if (over) for (var j in over) o[j] = over[j]; return o; }
   // daftar pilihan bersama + tambahan per sub (harga tambahan bisa beda per sub)
   function plus(list, more) { return list.concat(more); }
   // detail hias (multi) — harga per sub dari selected.json; sepatu kuningan & roda hanya pada kaki tertentu
-  var capOk = function (shown) { return function (c) { return shown(c) && CAPLEG.test(c.leg || '') && (NOFIN.test(c.leg) || c.legFinish !== 'same'); }; };
+  var capOk = function (shown) { return function (c) { return shown(c) && CAPLEG.test(c.leg || '') && (METAL_LEG.test(c.leg) || c.legFinish !== 'same'); }; };
   var TRIM = {
-    nailhead: function (a) { return O('nailhead', 'Paku hias (nailhead)', 'Nailhead trim', { s: 'Paku hias', se: 'Nailhead', add: a }); },
-    brassCap: function (a, ok) { return O('brassCap', 'Sepatu kuningan (kaki)', 'Brass leg caps', { s: 'Sepatu kaki', se: 'Leg caps', add: a, when: ok }); },
+    nailhead: function (a, ok) { return O('nailhead', 'Paku hias (nailhead)', 'Nailhead trim', { s: 'Paku hias', se: 'Nailhead', add: a, when: ok }); },
+    brassCap: function (a, ok) { return O('brassCap', 'Sepatu kuningan (kaki)', 'Brass leg caps', { s: 'Sepatu kaki', se: 'Leg caps', add: a, when: function (c) { return (!ok || ok(c)) && !has(c, 'trim', 'castor'); } }); },
     castor: function (a, ok) { return O('castor', 'Roda kuningan', 'Brass castors', { s: 'Roda', se: 'Castors', add: a, when: ok }); },
-    woodEnd: function (a) { return O('woodEnd', 'Panel kayu ujung lengan', 'Wood end panel', { s: 'Panel kayu', se: 'Wood ends', add: a }); },
-    brassBand: function (a) { return O('brassBand', 'List kuningan', 'Brass band', { s: 'List', se: 'Band', add: a }); },
+    woodEnd: function (a, ok) { return O('woodEnd', 'Panel kayu ujung lengan', 'Wood end panel', { s: 'Panel kayu', se: 'Wood ends', add: a, when: ok }); },
+    brassBand: function (a, ok) { return O('brassBand', 'List kuningan', 'Brass band', { s: 'List', se: 'Band', add: a, when: ok }); },
     twoTone: function (a, ok) { return O('twoTone', 'Dua warna (dalam/luar)', 'Two-tone upholstery', { s: 'Dua warna', se: 'Two-tone', add: a, when: ok }); }
   };
   var trimG = function (opts) { return { id: 'trim', step: 'detail', type: 'multi', l: 'Detail hias', en: 'Decorative trim', opts: opts }; };
@@ -176,15 +194,18 @@
   var SEATC = [O('bench', 'Satu bantal panjang', 'Single bench cushion', { s: 'Satu bantal', se: 'One cushion' }), O('split', 'Per dudukan', 'One per seat', { when: notSerp }), O('tight', 'Tight seat (menyatu)', 'Tight seat', { f: .97, s: 'Tight seat' })];
   // kaki sofa: tambah bubut, bun, silinder, kerucut, miring, rok (roda pindah ke trim)
   var SOFA_LEGS = plus(G.leg.opts, [
-    O('turned', 'Kayu bubut (turned)', 'Turned wood', { s: 'Kayu bubut', add: M(150000, 250000) }), O('bun', 'Bun / bola', 'Bun foot', { add: M(100000, 200000) }), O('cylinder', 'Silinder tebal', 'Thick cylinder'),
-    O('conic', 'Besi tapered (kerucut)', 'Tapered metal', { s: 'Besi kerucut', add: M(100000, 200000) }), O('splay', 'Tapered miring (mid-century)', 'Splayed tapered', { s: 'Kaki miring', se: 'Splayed' }),
+    O('turned', 'Bubut (turned)', 'Turned', { s: 'Bubut', add: M(150000, 250000) }), O('bun', 'Bun / bola', 'Bun foot', { add: M(100000, 200000) }), O('cylinder', 'Silinder tebal', 'Thick cylinder'),
+    O('conic', 'Kerucut (logam)', 'Cone (metal)', { s: 'Kerucut', se: 'Cone', add: M(100000, 200000) }), O('splay', 'Tapered miring (mid-century)', 'Splayed tapered', { s: 'Kaki miring', se: 'Splayed' }),
     O('skirt', 'Rok (skirt)', 'Skirted (no legs)', { se: 'Skirted', add: M(350000, 700000) })]);
-  var sofaLegs = function (c) { return !c.frame || c.frame === 'upholstered'; };
+  var sofaLegs = function (c) { return (!c.frame || c.frame === 'upholstered') && !/^(wood|cane)$/.test(c.arm || ''); };   // C116: lengan kayu/cane memakai rangka ekspos
+  // C116: hiasan lengan/badan yang tidak dibaca pembuat 3D pada rangka ekspos / lengan kayu / barrel / bulat / rangka kayu -> disembunyikan
+  var sofaTrim = function (c) { return c.frame !== 'woodExposed' && !/^(wood|cane)$/.test(c.arm || ''); };
   var noBigMech = function (c) { return !(sofaLegs(c) && c.leg === 'skirt') && !/^(curved|serpentine)$/.test(c.shape) && c.frame !== 'woodExposed'; };
 
   // armchair
-  var acLegs = function (c) { return (!c.base || c.base === 'legs') && c.shape !== 'woodframe'; };
+  var acLegs = function (c) { return (!c.base || c.base === 'legs') && c.shape !== 'woodframe' && !/^(wood|woodSide|cane)$/.test(c.arm || ''); };   // C116: lengan kayu = tanpa kaki terpisah
   var notWF = function (c) { return c.shape !== 'woodframe'; };
+  var acTrim = function (c) { return !/^(barrel|round|woodframe)$/.test(c.shape) && !/^(wood|woodSide|cane)$/.test(c.arm || ''); };
   var AC_ARM = ARM.map(function (o) { return O(o.id, o.l, o.en, { f: o.f, add: o.add, s: o.s, se: o.se, when: notWF }); }).concat([
     O('wood', 'Lengan kayu terbuka', 'Open wood arm', { s: 'Kayu terbuka', se: 'Wood arm', add: M(300000, 600000) }), O('woodSide', 'Sisi kayu (slab)', 'Wood side panel', { s: 'Sisi kayu', se: 'Wood side', add: M(450000, 800000) }),
     O('cane', 'Panel cane', 'Cane arm panel', { se: 'Cane panel', add: M(400000, 700000), when: notWF }), O('english', 'English roll', 'English roll', { add: M(250000, 400000), when: notWF }),
@@ -192,14 +213,14 @@
   var AC_BACK = plus(BACK, [O('cane', 'Panel cane', 'Cane back', { add: M(350000, 600000) }), O('scallop', 'Scallop / kerang', 'Scalloped shell', { s: 'Scallop', se: 'Scalloped', add: M(450000, 700000) })]);
   var AC_LEGS = plus(G.leg.opts, [
     O('compass', 'Compass / A-frame', 'Compass', { s: 'Compass', add: M(100000, 200000) }), O('splay', 'Tapered miring', 'Splayed tapered', { s: 'Kaki miring', se: 'Splayed' }), O('cylinder', 'Silinder tebal', 'Thick cylinder'),
-    O('turned', 'Kayu bubut', 'Turned wood', { add: M(100000, 200000) }), O('conic', 'Besi tapered (kerucut)', 'Tapered metal', { s: 'Besi kerucut', add: M(80000, 150000) })]);
+    O('turned', 'Bubut (turned)', 'Turned', { s: 'Bubut', add: M(100000, 200000) }), O('conic', 'Kerucut (logam)', 'Cone (metal)', { s: 'Kerucut', se: 'Cone', add: M(80000, 150000) })]);
 
   // bench: daftar kaki khusus (tanpa roda / melayang / plinth logam)
   var noLid = function (c) { return c.storage !== 'lid'; };
   var BENCH_LEGS = [
-    O('tapered', 'Kayu tapered', 'Tapered wood'), O('straight', 'Kayu lurus', 'Straight wood', { when: noLid }), O('block', 'Blok kotak', 'Block'), O('cylinder', 'Silinder tebal', 'Thick cylinder', { when: noLid }),
-    O('slab', 'Papan / slab', 'Slab legs', { add: M(100000, 250000) }), O('sled', 'Sled / rangka U', 'Sled frame', { when: noLid }), O('uSled', 'Rangka U', 'U-frame legs', { add: M(150000, 300000), when: noLid }),
-    O('hairpin', 'Hairpin', 'Hairpin', { when: noLid }), O('plinth', 'Plinth tertutup', 'Closed plinth'), O('conic', 'Besi tapered (kerucut)', 'Tapered metal', { s: 'Besi kerucut', add: M(100000, 200000), when: noLid })];
+    O('tapered', 'Tapered', 'Tapered'), O('straight', 'Lurus kotak', 'Straight', { when: noLid }), O('block', 'Blok kotak', 'Block'), O('cylinder', 'Silinder tebal', 'Thick cylinder', { when: noLid }),
+    O('slab', 'Papan / slab', 'Slab legs', { add: M(100000, 250000) }), O('uSled', 'Rangka U (logam)', 'U-frame (metal)', { s: 'Rangka U', se: 'U-frame', add: M(150000, 300000), when: noLid }),
+    O('hairpin', 'Hairpin', 'Hairpin', { when: noLid }), O('plinth', 'Plinth tertutup', 'Closed plinth'), O('conic', 'Kerucut (logam)', 'Cone (metal)', { s: 'Kerucut', se: 'Cone', add: M(100000, 200000), when: noLid })];
 
   // dining
   var woodOnlyBack = function (c) { return /^(wishbone|spindle|bentwood|ladder)$/.test(c.back); };
@@ -217,11 +238,11 @@
   var otLegs = function (c) { return c.construction !== 'pouf'; };
   var notOnFrame = function (c) { return c.construction !== 'onFrame'; };
   var OT_LEGS = [
-    O('tapered', 'Kayu tapered', 'Tapered wood'), O('straight', 'Kayu lurus', 'Straight wood'), O('block', 'Blok kotak', 'Block'), O('round', 'Besi bulat', 'Round metal'),
-    O('conic', 'Besi tapered', 'Tapered metal', { add: M(80000, 150000) }), O('bun', 'Bun / bola', 'Bun feet', { add: M(80000, 150000) }), O('slab', 'Slab kayu', 'Slab legs', { add: M(100000, 200000) }),
-    O('xcampaign', 'X campaign kayu', 'X campaign', { s: 'X campaign', add: M(300000, 500000), when: function (c) { return c.shape === 'kotak' && (!c.storage || c.storage === 'none'); } }),
-    O('openFrame', 'Rangka besi terbuka', 'Open metal frame', { s: 'Rangka besi', se: 'Open frame', add: M(350000, 600000) }),
-    O('plinth', 'Plinth tertutup', 'Closed plinth', { when: notOnFrame }), O('metalplinth', 'Plinth logam (kuningan)', 'Metal plinth (brass)', { add: 450000, s: 'Plinth logam', se: 'Metal plinth', when: notOnFrame }),
+    O('tapered', 'Tapered', 'Tapered'), O('straight', 'Lurus kotak', 'Straight'), O('block', 'Blok kotak', 'Block'), O('round', 'Pin ramping (logam)', 'Slim pin (metal)', { s: 'Pin ramping', se: 'Slim pin' }),
+    O('conic', 'Kerucut (logam)', 'Cone (metal)', { s: 'Kerucut', se: 'Cone', add: M(80000, 150000) }), O('bun', 'Bun / bola', 'Bun feet', { add: M(80000, 150000) }), O('slab', 'Slab', 'Slab legs', { add: M(100000, 200000) }),
+    O('xcampaign', 'X campaign', 'X campaign', { s: 'X campaign', add: M(300000, 500000), when: function (c) { return c.shape === 'kotak' && (!c.storage || c.storage === 'none'); } }),
+    O('openFrame', 'Rangka terbuka (logam)', 'Open frame (metal)', { s: 'Rangka terbuka', se: 'Open frame', add: M(350000, 600000) }),
+    O('plinth', 'Plinth tertutup', 'Closed plinth', { when: notOnFrame }), O('metalplinth', 'Plinth logam', 'Metal plinth', { add: 450000, se: 'Metal plinth', when: notOnFrame }),
     O('floating', 'Tersembunyi (melayang)', 'Hidden (floating)', { s: 'Melayang', se: 'Floating', when: notOnFrame })];
 
   // chaise lounge & daybed
@@ -229,11 +250,12 @@
 
   var CATS = [
     O('kursi', 'Kursi & sofa', 'Seating', { subs: [
-      O('sofa', 'Sofa', 'Sofa', { base: 3300000, dims: { w: [140, 380, 5, 220], d: [80, 115, 1, 92], h: [62, 100, 1, 76] },
+      // C119 (tim produksi /pricesubmit 1 Des): sofa standar 3 dudukan 195 × 90 × 76, harga Rp 2,8 jt per meter panjang
+      O('sofa', 'Sofa', 'Sofa', { base: 3300000, dims: { w: [140, 380, 5, 195], d: [80, 115, 1, 90], h: [62, 100, 1, 76] },
         def: { shape: 'lurus', seats: '3', frame: 'upholstered', arm: 'track', back: 'cushion', backTuft: 'plain', seatC: 'split', seatTuft: 'plain', uph: 'vienna', color: 'graphite', leg: 'tapered', legFinish: 'wood', wood: 'walnut', metal: 'black', legH: 12, seatH: 44, seatD: 58, armH: 62, ret: 200, fill: 'hd', firm: 'medium', pillows: 2, pillowColor: 'contrast', pillowType: 'square', bolsters: 0, stitch: 'clean', pipingC: 'same', skirt: 'tailored', trim: [] },
         groups: [
           { id: 'shape', step: 'bentuk', type: 'chips', l: 'Bentuk', en: 'Shape', opts: SOFA_SHAPES },
-          { id: 'seats', step: 'bentuk', type: 'chips', l: 'Kapasitas', en: 'Seats', opts: [O('2', '2 dudukan', '2 seats'), O('2.5', '2,5 dudukan', '2.5 seats'), O('3', '3 dudukan', '3 seats'), O('4', '4 dudukan', '4 seats'), O('5', '5+ dudukan', '5+ seats')], preset: { w: { 2: 170, 2.5: 200, 3: 220, 4: 280, 5: 330 } } },
+          { id: 'seats', step: 'bentuk', type: 'chips', l: 'Kapasitas', en: 'Seats', opts: [O('2', '2 dudukan', '2 seats'), O('2.5', '2,5 dudukan', '2.5 seats'), O('3', '3 dudukan', '3 seats'), O('4', '4 dudukan', '4 seats'), O('5', '5+ dudukan', '5+ seats')], preset: { w: { 2: 150, 2.5: 170, 3: 195, 4: 260, 5: 324 } } },
           { id: 'frame', step: 'bentuk', type: 'chips', l: 'Konstruksi rangka', en: 'Frame construction', opts: [O('upholstered', 'Berlapis penuh', 'Fully upholstered', { s: 'Berlapis', se: 'Upholstered' }),
             O('woodExposed', 'Rangka kayu ekspos', 'Exposed wood frame', { s: 'Kayu ekspos', se: 'Wood frame', f: F(1.15, 1.25) }), O('woodPlatform', 'Platform kayu', 'Wood platform base', { se: 'Platform', add: M(600000, 1200000) }),
             O('metal', 'Rangka besi keliling', 'Metal frame', { s: 'Rangka besi', add: M(700000, 1100000) })] },
@@ -243,18 +265,19 @@
           { id: 'seatC', step: 'bentuk', type: 'chips', l: 'Bantal dudukan', en: 'Seat cushion', opts: SEATC },
           g('seatTuft'),
           g('w'), g('d'), g('h'), g('seatH'), g('seatD'), g('armH'), g('ret'),
-          g('uph'), g('color'), g('color2'), g('legFinish', { when: function (c) { return sofaLegs(c) && G.legFinish.when(c); } }),
-          g('wood', { when: function (c) { return /^(woodExposed|woodPlatform)$/.test(c.frame) || sofaLegs(c) && c.legFinish === 'wood' && !NOFIN.test(c.leg) || /^(wood|cane)$/.test(c.arm) || has(c, 'trim', 'woodEnd') || has(c, 'extras', 'console'); } }),
-          g('metal', { when: function (c) { return c.frame === 'metal' || sofaLegs(c) && (/^(metalplinth|conic)$/.test(c.leg) || c.legFinish === 'metal' && !/^(plinth|floating|skirt)$/.test(c.leg)); } }),
-          g('leg', { opts: SOFA_LEGS, when: sofaLegs }), g('legH', { when: function (c) { return sofaLegs(c) ? !LEGLESS.test(c.leg) : c.frame !== 'woodPlatform'; } }),
+          g('uph'), g('color'), g('color2'),
+          g('wood', { when: function (c) { return /^(woodExposed|woodPlatform)$/.test(c.frame) || sofaLegs(c) && legWood(c) || /^(wood|cane)$/.test(c.arm) || has(c, 'trim', 'woodEnd') || has(c, 'extras', 'console'); } }),
+          g('metal', { when: function (c) { return c.frame === 'metal' || sofaLegs(c) && legMetal(c); } }),
+          g('leg', { opts: SOFA_LEGS, when: sofaLegs }), g('legFinish', { when: function (c) { return sofaLegs(c) && G.legFinish.when(c); } }), g('legH', { when: function (c) { return sofaLegs(c) ? !LEGLESS.test(c.leg) : c.frame !== 'woodPlatform'; }, lim: function (c) { return [sofaLegs(c) ? 4 : c.frame === 'metal' ? 8 : 12, 22]; } }),
           { id: 'skirt', step: 'detail', type: 'chips', l: 'Model rok', en: 'Skirt style', opts: [O('tailored', 'Rok lurus', 'Tailored skirt', { add: M(350000, 550000) }), O('kickpleat', 'Rok lipit sudut', 'Kick-pleat skirt', { se: 'Kick pleat', add: M(450000, 650000) })], when: function (c) { return sofaLegs(c) && c.leg === 'skirt'; } },
           g('fill'), g('firm'), g('stitch'), g('pipingC'), g('pillows'), g('pillowType'), g('pillowColor'), g('bolsters'),
-          trimG([TRIM.nailhead(M(450000, 900000)), TRIM.brassCap(M(150000, 350000), capOk(sofaLegs)), TRIM.castor(M(250000, 450000), capOk(sofaLegs)), TRIM.woodEnd(M(350000, 700000)), TRIM.brassBand(M(250000, 600000)), TRIM.twoTone(M(250000, 450000))]),
+          trimG([TRIM.nailhead(M(450000, 900000), sofaTrim), TRIM.brassCap(M(150000, 350000), capOk(sofaLegs)), TRIM.castor(M(250000, 450000), capOk(sofaLegs)), TRIM.woodEnd(M(350000, 700000), sofaTrim), TRIM.brassBand(M(250000, 600000), sofaTrim), TRIM.twoTone(M(250000, 450000))]),
           { id: 'extras', step: 'detail', type: 'multi', l: 'Tambahan', en: 'Extras', opts: [O('sofabed', 'Mekanisme sofa bed', 'Sofa bed mechanism', { add: 1800000, s: 'Sofa bed', se: 'Sofa bed', when: noBigMech }), O('storage', 'Storage di bawah dudukan', 'Under-seat storage', { add: 900000, s: 'Storage bawah', se: 'Under-seat box' }),
             O('usb', 'Port USB / VAZRA', 'USB / VAZRA power port', { add: 450000, s: 'USB / VAZRA', se: 'USB / VAZRA' }), O('recliner', 'Recliner manual', 'Manual recliner', { add: 2200000, when: noBigMech }), O('cupholder', 'Konsol & cup holder', 'Console & cup holder', { add: 650000, s: 'Cup holder', se: 'Cup holder' }), O('removable', 'Sarung bisa dilepas', 'Removable covers', { add: 700000, s: 'Sarung lepas', se: 'Removable cover' }),
             O('console', 'Konsol kayu terintegrasi', 'Integrated console', { s: 'Konsol', se: 'Console', add: M(1200000, 1800000) }), O('storageOttoman', 'Modul ottoman storage', 'Storage ottoman module', { s: 'Ottoman', se: 'Ottoman', add: M(1400000, 2000000) })] }
         ] }),
-      O('chaise', 'Chaise lounge & daybed', 'Chaise lounge & daybed', { s: 'Chaise', base: 3300000, dims: { w: [150, 220, 5, 180], d: [65, 110, 1, 80], h: [40, 95, 1, 75] },
+      // C119: chaise standar 200 × 80 × 75 (tim: "revisi panjang basic di 200cm", Rp 2,3 jt per meter)
+      O('chaise', 'Chaise lounge & daybed', 'Chaise lounge & daybed', { s: 'Chaise', base: 3300000, dims: { w: [150, 220, 5, 200], d: [65, 110, 1, 80], h: [40, 95, 1, 75] },
         def: { form: 'onearmL', back: 'end', top: 'plain', base: 'tapered', uph: 'velvet', color: 'emerald', wood: 'walnut', metal: 'brass', legH: 14, seatH: 42, fill: 'hd', firm: 'medium', stitch: 'piping', pipingC: 'same', headrest: 'no', bolsters: 1, trim: [] },
         groups: [
           { id: 'form', step: 'bentuk', type: 'chips', l: 'Bentuk', en: 'Form', opts: [O('onearmL', 'Chaise lengan kiri', 'One-arm chaise, left', { s: 'Lengan kiri', se: 'Left arm' }), O('onearmR', 'Chaise lengan kanan', 'One-arm chaise, right', { s: 'Lengan kanan', se: 'Right arm' }),
@@ -275,7 +298,7 @@
           trimG([TRIM.nailhead(M(360000, 720000)), TRIM.brassCap(M(120000, 280000), chLegs), TRIM.brassBand(M(200000, 480000)), TRIM.twoTone(M(200000, 360000))])
         ] }),
       O('armchair', 'Armchair & lounge', 'Armchair & lounge', { s: 'Armchair', base: 2100000, dims: { w: [65, 120, 1, 84], d: [70, 105, 1, 86], h: [65, 115, 1, 80] },
-        def: { shape: 'standar', base: 'legs', frameStyle: 'post', arm: 'track', back: 'cushion', backTuft: 'plain', seatC: 'split', uph: 'linen', color: 'sand', leg: 'tapered', legFinish: 'wood', wood: 'oak', metal: 'black', legH: 12, seatH: 43, seatD: 56, armH: 62, fill: 'feather', firm: 'soft', pillows: 1, pillowColor: 'same', stitch: 'piping', pipingC: 'same', trim: [] },
+        def: { shape: 'standar', base: 'legs', frameStyle: 'post', arm: 'track', back: 'cushion', backTuft: 'plain', seatC: 'split', uph: 'linen', color: 'sand', leg: 'tapered', legFinish: 'wood', wood: 'walnut', metal: 'black', legH: 12, seatH: 43, seatD: 56, armH: 62, fill: 'feather', firm: 'soft', pillows: 1, pillowColor: 'same', stitch: 'piping', pipingC: 'same', trim: [] },
         groups: [
           { id: 'shape', step: 'bentuk', type: 'chips', l: 'Bentuk', en: 'Shape', opts: [O('standar', 'Standar', 'Classic'), O('wingback', 'Wingback', 'Wingback', { f: 1.2 }), O('barrel', 'Barrel / tub (melengkung)', 'Barrel / tub', { f: 1.15, s: 'Barrel / tub' }),
             O('lounge', 'Lounge (rendah & lebar)', 'Lounge (low & wide)', { f: 1.1, s: 'Lounge', se: 'Lounge' }), O('woodframe', 'Lounge rangka kayu', 'Wood-frame lounge', { s: 'Rangka kayu', se: 'Wood frame', f: F(1.1, 1.2) }),
@@ -289,12 +312,12 @@
           { id: 'arm', step: 'bentuk', type: 'chips', l: 'Bentuk lengan', en: 'Arm style', opts: AC_ARM, when: function (c) { return !/^(barrel|slipper|round)$/.test(c.shape); } },
           { id: 'back', step: 'bentuk', type: 'chips', l: 'Sandaran', en: 'Back style', opts: AC_BACK },
           g('backTuft'),
-          g('w'), g('d'), g('h'), g('seatH'), g('seatD'), g('armH', { when: function (c) { return !/^(barrel|slipper|round)$/.test(c.shape) && G.armH.when(c); } }),
-          g('uph'), g('color'), g('color2'), g('legFinish', { when: function (c) { return acLegs(c) && G.legFinish.when(c); } }),
-          g('wood', { when: function (c) { return acLegs(c) && c.legFinish === 'wood' && !NOFIN.test(c.leg) || c.shape === 'woodframe' || /^(rocking|pedestal)$/.test(c.base) || /^(wood|woodSide|cane)$/.test(c.arm) || c.back === 'cane' || has(c, 'trim', 'woodEnd'); } }),
-          g('metal', { when: function (c) { return acLegs(c) && (/^(metalplinth|conic)$/.test(c.leg) || c.legFinish === 'metal' && !/^(plinth|floating)$/.test(c.leg)) || /^swivel/.test(c.base || ''); } }),
-          g('leg', { opts: AC_LEGS, when: acLegs }), g('legH', { when: function (c) { return acLegs(c) && !LEGLESS.test(c.leg); } }), g('fill'), g('firm'), g('pillows', { max: 2 }), g('pillowColor'), g('stitch'), g('pipingC'),
-          trimG([TRIM.nailhead(M(270000, 540000)), TRIM.brassCap(M(90000, 210000), capOk(acLegs)), TRIM.castor(M(250000, 450000), capOk(acLegs)), TRIM.woodEnd(M(210000, 420000)), TRIM.brassBand(M(150000, 360000)), TRIM.twoTone(M(150000, 270000))]),
+          g('w'), g('d'), g('h'), g('seatH'), g('seatD', { lim: function (c) { return [48, Math.min(70, (c.d || 86) - 19)]; } }), g('armH', { when: function (c) { return !/^(barrel|slipper|round)$/.test(c.shape) && G.armH.when(c); } }),
+          g('uph'), g('color'), g('color2'),
+          g('wood', { when: function (c) { return acLegs(c) && legWood(c) || c.shape === 'woodframe' || /^(rocking|pedestal)$/.test(c.base) || /^(wood|woodSide|cane)$/.test(c.arm) || c.back === 'cane' || has(c, 'trim', 'woodEnd'); } }),
+          g('metal', { when: function (c) { return acLegs(c) && legMetal(c) || /^swivel/.test(c.base || ''); } }),
+          g('leg', { opts: AC_LEGS, when: acLegs }), g('legFinish', { when: function (c) { return acLegs(c) && G.legFinish.when(c); } }), g('legH', { when: function (c) { return acLegs(c) && !LEGLESS.test(c.leg); } }), g('fill'), g('firm'), g('pillows', { max: 2 }), g('pillowColor'), g('stitch'), g('pipingC'),
+          trimG([TRIM.nailhead(M(270000, 540000), acTrim), TRIM.brassCap(M(90000, 210000), capOk(acLegs)), TRIM.castor(M(250000, 450000), capOk(acLegs)), TRIM.woodEnd(M(210000, 420000), acTrim), TRIM.brassBand(M(150000, 360000), acTrim), TRIM.twoTone(M(150000, 270000), notWF)]),
           { id: 'extras', step: 'detail', type: 'multi', l: 'Tambahan', en: 'Extras', opts: [O('ottoman', 'Ottoman pasangan', 'Matching ottoman', { add: 1100000, s: 'Ottoman', se: 'Ottoman set' }), O('recliner', 'Recliner', 'Recliner', { add: 1900000 })] }
         ] }),
       O('bench', 'Bench', 'Bench', { base: 1500000, dims: { w: [80, 260, 5, 160], d: [32, 60, 1, 42], h: [40, 90, 1, 46] },
@@ -318,9 +341,9 @@
           g('w'), g('d'), g('h'),
           g('uph', { when: function (c) { return c.top === 'upholstered' || c.cushion !== 'none' || c.backStyle && /^(panel|oval|bolster|channel)$/.test(c.backStyle) && c.backrest !== 'none' && c.shape !== 'round'; } }),
           g('color', { when: function (c) { return c.top === 'upholstered' || c.cushion !== 'none' || c.backStyle && /^(panel|oval|bolster|channel)$/.test(c.backStyle) && c.backrest !== 'none' && c.shape !== 'round'; } }),
-          g('wood'), g('legFinish', { when: function (c) { return !/^(plinth|conic)$/.test(c.leg); } }), g('metal', { when: function (c) { return c.legFinish === 'metal' && c.leg !== 'plinth' || c.leg === 'conic'; } }),
-          g('leg', { opts: BENCH_LEGS }), g('legH', { min: 10, max: 40, when: function (c) { return c.leg !== 'plinth'; } }), g('stitch', { when: function (c) { return c.top === 'upholstered'; } }),
-          trimG([TRIM.nailhead(M(225000, 450000)), TRIM.brassCap(M(75000, 175000), function (c) { return CAPLEG.test(c.leg) && (NOFIN.test(c.leg) || c.legFinish !== 'same'); }), TRIM.brassBand(M(125000, 300000))])
+          g('wood'), g('metal', { when: legMetal }),
+          g('leg', { opts: BENCH_LEGS }), g('legFinish'), g('legH', { min: 10, max: 40, when: function (c) { return c.leg !== 'plinth'; }, lim: function (c) { var top = (c.h || 46) - (c.top === 'upholstered' || !c.top ? 10 : 4); return [Math.max(4, top - 20), Math.max(4, top)]; } }), g('stitch', { when: function (c) { return c.top === 'upholstered'; } }),
+          trimG([TRIM.nailhead(M(225000, 450000)), TRIM.brassCap(M(75000, 175000), function (c) { return CAPLEG.test(c.leg) && (METAL_LEG.test(c.leg) || c.legFinish !== 'same'); }), TRIM.brassBand(M(125000, 300000))])
         ] }),
       O('dining', 'Kursi makan (dining chair)', 'Dining chair', { s: 'Kursi makan', base: 850000, dims: { w: [40, 65, 1, 48], d: [44, 62, 1, 52], h: [72, 100, 1, 82] },
         def: { back: 'upholstered', backTuft: 'plain', armStyle: 'none', cushion: 'upholstered', seatShape: 'square', frame: 'wood', uph: 'vienna', color: 'ivory', wood: 'oak', metal: 'black', leg: 'tapered', stretcher: 'none', seatH: 46, stitch: 'clean', pipingC: 'same', trim: [] },
@@ -370,11 +393,13 @@
             O('flared', 'Pedestal kayu flare', 'Flared wood pedestal', { s: 'Pedestal flare', se: 'Flared', add: M(300000, 500000), when: function (c) { return c.frame !== 'metal'; } }),
             O('tubular', 'Rangka tubular (loop)', 'Tubular loop', { s: 'Tubular loop', add: M(200000, 350000), when: notWoodFr })] },
           g('w'), g('h', { l: 'Tinggi dudukan', en: 'Seat height', min: 40, max: 85 }),
-          { id: 'frame', step: 'material', type: 'chips', l: 'Material rangka', en: 'Frame material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi', 'Metal'), O('mix', 'Kayu + pijakan logam', 'Wood + metal footrest', { s: 'Kayu + logam', se: 'Wood + metal', f: F(1.03, 1.06) })] },
+          { id: 'frame', step: 'material', type: 'chips', l: 'Material rangka', en: 'Frame material', opts: [O('wood', 'Kayu', 'Wood'), O('metal', 'Besi', 'Metal')] },
           g('uph', { when: stUph }), g('color', { when: stUph }), g('color2', { when: function (c) { return stUph(c) && has(c, 'trim', 'twoTone'); } }),
-          g('metal', { when: function (c) { return c.frame !== 'wood' || c.swivel && c.swivel !== 'no'; } }),
+          g('metal', { when: function (c) { return c.frame !== 'wood' || c.swivel && c.swivel !== 'no' || c.footrestFinish === 'metal' && c.height !== 'low' && c.footrest && c.footrest !== 'none'; } }),
           g('wood', { when: function (c) { return c.frame !== 'metal' || c.cushion !== 'full' || c.backS !== 'none' && /^(rail|spindle|panel)$/.test(c.backStyle); } }),
-          { id: 'footrestFinish', step: 'material', type: 'chips', l: 'Finishing pijakan', en: 'Footrest finish', off: 'same', opts: [O('same', 'Sama rangka', 'Same as frame', { se: 'As frame' }), O('brass', 'Kuningan', 'Brass', { add: M(100000, 200000) }), O('black', 'Besi hitam', 'Black metal', { add: M(50000, 100000) })],
+          { id: 'footrestFinish', step: 'material', type: 'chips', l: 'Finishing pijakan', en: 'Footrest finish', off: 'same', opts: [O('same', 'Sama rangka', 'Same as frame', { se: 'As frame' }),
+            O('metal', 'Logam (finishing besi)', 'Metal (metal finish)', { s: 'Logam', se: 'Metal', add: M(50000, 100000), when: function (c) { return c.frame === 'wood'; } }),
+            O('brass', 'Kuningan', 'Brass', { add: M(100000, 200000), when: function (c) { return !(c.frame === 'metal' && c.metal === 'brass'); } })],
             when: function (c) { return c.height !== 'low' && c.footrest && c.footrest !== 'none'; } },
           { id: 'footrest', step: 'detail', type: 'chips', l: 'Pijakan kaki', en: 'Footrest', off: 'none', opts: [O('ring', 'Ring', 'Ring'), O('bar', 'Palang', 'Bar', { when: notPed }), O('none', 'Tanpa', 'None'),
             O('h', 'Palang H', 'H-stretcher', { when: notPed }), O('box', 'Palang keliling', 'Box stretcher', { add: M(30000, 80000), when: notPed })], when: function (c) { return c.height !== 'low'; } },
@@ -395,10 +420,9 @@
             O('insetTray', 'Nampan tertanam', 'Inset tray', { s: 'Nampan tanam', add: M(450000, 650000) })], when: function (c) { return c.construction === 'upholstered'; } },
           g('w'), g('d', { when: function (c) { return c.shape !== 'kubus' && c.shape !== 'round'; } }), g('h'),
           g('uph'), g('color'), g('color2'),
-          g('legFinish', { when: function (c) { return otLegs(c) && G.legFinish.when(c); } }),
-          g('wood', { when: function (c) { return otLegs(c) && (c.legFinish === 'wood' && !NOFIN.test(c.leg) || c.leg === 'xcampaign') || c.storage === 'insetTray'; } }),
-          g('metal', { when: function (c) { return otLegs(c) && (c.legFinish === 'metal' && !NOFIN.test(c.leg) || /^(metalplinth|conic|openFrame)$/.test(c.leg)); } }),
-          g('leg', { opts: OT_LEGS, when: otLegs }), g('legH', { max: 18, when: function (c) { return otLegs(c) && !LEGLESS.test(c.leg); } }),
+          g('wood', { when: function (c) { return otLegs(c) && legWood(c) || c.storage === 'insetTray'; } }),
+          g('metal', { when: function (c) { return otLegs(c) && legMetal(c); } }),
+          g('leg', { opts: OT_LEGS, when: otLegs }), g('legFinish', { when: function (c) { return otLegs(c) && G.legFinish.when(c); } }), g('legH', { max: 18, when: function (c) { return otLegs(c) && !LEGLESS.test(c.leg); }, lim: function (c) { return [c.construction === 'onFrame' ? 6 : 4, c.construction === 'onFrame' ? Math.min(18, (c.h || 42) - 22) : 18]; } }),
           trimG([TRIM.nailhead(M(180000, 360000)), TRIM.brassCap(M(60000, 140000), capOk(otLegs)), TRIM.castor(M(250000, 450000), capOk(otLegs)), TRIM.brassBand(M(100000, 240000)), TRIM.twoTone(M(100000, 180000))])
         ] })
     ] }),
@@ -434,9 +458,20 @@
   /* ------------------------------------------------------------------ fungsi bantu */
   function sub(c) { var cat = CATS.filter(function (x) { return x.id === c.cat; })[0] || CATS[0]; return cat.subs.filter(function (x) { return x.id === c.sub; })[0] || cat.subs[0]; }
   // pilihan yang tersedia — pilihan boleh punya when(c) sendiri (mis. sepatu kuningan hanya pada kaki tertentu)
-  function opts(gr, c) { var list = typeof gr.opts === 'function' ? gr.opts(c) : gr.opts || []; return c ? list.filter(function (o) { return !o.when || o.when(c); }) : list; }
+  // C118 (tim produksi lewat /pricesubmit): pilihan yang belum bisa / berisiko dibuat tidak ditawarkan di semua jenis Kursi
+  var GONE = { kursi: /^(backTuft\.(channelH|button)|seatTuft\.(channel|button)|fill\.(dacron|feather|pocket|memory)|shape\.lcurve|leg\.metalplinth|trim\.castor|extras\.(sofabed|recliner|removable))$/ };
+  // C119 (tim 1 Des, catatan "hapus" / "hilangkan" / "belum bisa"): pilihan yang tidak ditawarkan di satu jenis saja
+  var GONE_SUB = {
+    'kursi.sofa': /^pillowColor\.accent$/,
+    'kursi.chaise': /^(form\.curvedBack|top\.(channelH|button)|trim\.brassCap|fill\.hd)$/,
+    'kursi.armchair': /^(shape\.(recliner|round)|base\.(swivelDisc|swivelStar|pedestal)|back\.(pillow|scallop)|backTuft\.channelV)$/
+  };
+  function gone(c, key) { var s = GONE_SUB[c.cat + '.' + c.sub]; return !!(GONE[c.cat] && GONE[c.cat].test(key) || s && s.test(key)); }
+  function opts(gr, c) { var list = typeof gr.opts === 'function' ? gr.opts(c) : gr.opts || []; return c ? list.filter(function (o) { return (!o.when || o.when(c)) && !gone(c, gr.id + '.' + o.id); }) : list; }
   function visible(gr, c) { return !gr.when || gr.when(c); }
-  function groups(c, step) { return sub(c).groups.filter(function (gr) { return (!step || gr.step === step) && visible(gr, c); }); }
+  /* C116: slider boleh membawa lim(c) -> [min, max] supaya hanya rentang yang benar-benar mengubah model yang ditawarkan */
+  function rng(gr, c) { if (!gr.lim) return gr; var l = gr.lim(c), o = {}; for (var k in gr) o[k] = gr[k]; o.min = l[0]; o.max = Math.max(l[0], l[1]); return o; }
+  function groups(c, step) { return sub(c).groups.filter(function (gr) { return (!step || gr.step === step) && visible(gr, c); }).map(function (gr) { return rng(gr, c); }); }
   function pick(gr, c) { var v = c[gr.id]; return opts(gr, c).filter(function (o) { return o.id === v; })[0] || null; }
 
   // perbaiki konfigurasi sampai stabil: pilihan yang tidak tersedia → pilihan pertama, kelompok tersembunyi
@@ -447,7 +482,7 @@
       var changed = false;
       s.groups.forEach(function (gr) {
         var v = c[gr.id];
-        if (gr.type === 'range') { if (v != null) { var r = Math.min(gr.max, Math.max(gr.min, v)); if (r !== v) { c[gr.id] = r; changed = true; } } return; }
+        if (gr.type === 'range') { if (v != null) { var g2 = visible(gr, c) ? rng(gr, c) : gr, r = Math.min(g2.max, Math.max(g2.min, v)); if (r !== v) { c[gr.id] = r; changed = true; } } return; }
         if (!visible(gr, c)) { if (gr.off != null && v !== gr.off) { c[gr.id] = gr.off; changed = true; } return; }
         if (gr.type === 'multi') {
           var ok = opts(gr, c).map(function (o) { return o.id; }), arr = Array.isArray(v) ? v : [], nv = arr.filter(function (x) { return ok.indexOf(x) >= 0; });
@@ -479,7 +514,10 @@
       if (has(c, 'extras', 'rocking')) { c.extras = c.extras.filter(function (x) { return x !== 'rocking'; }); if (!c.base || c.base === 'legs') c.base = 'rocking'; }
     }
     if (s === 'dining' && c.arms !== undefined) { if (c.armStyle == null) c.armStyle = c.arms === 'arms' ? 'carver' : 'none'; delete c.arms; }
-    if (s === 'bench') { var bm = { floating: 'plinth', metalplinth: 'plinth', round: 'conic' }; if (bm[c.leg]) c.leg = bm[c.leg]; }
+    if (s === 'bench') { var bm = { floating: 'plinth', metalplinth: 'plinth', round: 'conic', sled: 'uSled' }; if (bm[c.leg]) c.leg = bm[c.leg]; }
+    // C116: bentuk logam selalu dirender logam (maker LEGM); 'Material kaki' untuk bentuk kayu tidak menawarkan besi (fix() memilih ulang)
+    if (s === 'stool') { if (c.frame === 'mix') { c.frame = 'wood'; c.footrestFinish = 'metal'; } if (c.footrestFinish === 'black') c.footrestFinish = c.frame === 'wood' ? 'metal' : 'same'; }
+    if (has(c, 'trim', 'castor') && has(c, 'trim', 'brassCap')) c.trim = c.trim.filter(function (x) { return x !== 'brassCap'; });
     if (s === 'ottoman') { var om = { hairpin: 'round', sled: 'openFrame' }; if (om[c.leg]) c.leg = om[c.leg]; }
     return c;
   }
@@ -610,6 +648,8 @@
     'kursi.armchair': { 'back.channel': 'backTuft.channelV', 'back.button': 'backTuft.button', 'leg.castor': 'trim.castor', 'shape.swivel': 'base.swivelDisc', 'extras.rocking': 'base.rocking' },
     'kursi.dining': { 'arms.none': 'armStyle.none', 'arms.arms': 'armStyle.carver' },
     'kursi.ottoman': { 'leg.castor': 'trim.castor' },
+    'kursi.bench': { 'leg.sled': 'leg.uSled' },
+    'kursi.stool': { 'frame.mix': 'footrestFinish.metal', 'footrestFinish.black': 'footrestFinish.metal' },
     'meja.desk': { 'topShape.lshape': 'layout.lright', 'topShape.executive': 'pedestal.right' },
     'meja.dining': { 'base.v': 'base.x' },
     'meja.console': { 'base.pedestal': 'base.pillar' }
@@ -630,7 +670,11 @@
     if (over.base != null) o.base = +over.base;
     if (over.baseRound != null && o.baseRound != null) o.baseRound = +over.baseRound;
     ['per10', 'each'].forEach(function (k) { for (var j in over[k] || {}) if (o[k][j] != null) o[k][j] = +over[k][j]; });
-    for (var j2 in over.opts || {}) if (o.opts[j2]) { var v = over.opts[j2]; if (v.f != null) o.opts[j2].f = +v.f; if (v.add != null) o.opts[j2].add = +v.add; }
+    for (var j2 in over.opts || {}) {
+      var v = over.opts[j2];
+      if (!o.opts[j2] && MAT_GROUPS[j2.split('.')[0]]) o.opts[j2] = { f: 1, add: 0 };   // C119: harga bahan khusus satu jenis (mis. kayu kaki sofa)
+      if (o.opts[j2]) { if (v.f != null) o.opts[j2].f = +v.f; if (v.add != null) o.opts[j2].add = +v.add; }
+    }
     return o;
   }
   function priceTable(s) { return merge(defOf(s), PRICE.subs[subKey(s)]); }
@@ -639,7 +683,7 @@
   // faktor & tambahan sebuah pilihan pada konfigurasi c
   function optPrice(s, gr, o, c, tbl) {
     if (gr.id === 'color') return matPrice('color.' + c.uph + '.' + o.id);
-    if (MAT_GROUPS[gr.id]) return matPrice(gr.id + '.' + o.id);
+    if (MAT_GROUPS[gr.id]) { var own = (tbl || priceTable(s)).opts[gr.id + '.' + o.id]; return own || matPrice(gr.id + '.' + o.id); }   // C119: harga bahan per jenis didahulukan
     return (tbl || priceTable(s)).opts[gr.id + '.' + o.id] || { f: o.f || 1, add: o.add || 0 };
   }
 
