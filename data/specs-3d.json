@@ -1155,9 +1155,9 @@
    "unit": "m"
   },
   "assets/items/clothes-hanger-each/model.glb": {
-   "w": 44.9,
-   "d": 1.6,
-   "h": 21.9,
+   "w": 44.5,
+   "d": 1.4,
+   "h": 24.6,
    "unit": "m"
   },
   "assets/items/somno-bed-pillow/model.glb": {
@@ -1275,9 +1275,9 @@
    "unit": "m"
   },
   "assets/items/folding-umbrella-each/model.glb": {
-   "w": 5.2,
-   "d": 5.2,
-   "h": 37,
+   "w": 11.9,
+   "d": 6.6,
+   "h": 28.1,
    "unit": "m"
   },
   "assets/items/storage-tray-each/model.glb": {
@@ -1299,8 +1299,8 @@
    "unit": "m"
   },
   "assets/items/drinking-glass-each/model.glb": {
-   "w": 8.6,
-   "d": 8.6,
+   "w": 7.3,
+   "d": 7.3,
    "h": 12,
    "unit": "m"
   },
@@ -1341,27 +1341,27 @@
    "unit": "m"
   },
   "assets/items/vazra-rechargeable-usb-type-c-aaa-battery-baterai/model.glb": {
-   "w": 2.2,
-   "d": 1,
-   "h": 4.6,
+   "w": 2.1,
+   "d": 1.1,
+   "h": 4.5,
    "unit": "m"
   },
   "assets/items/vazra-rechargeable-usb-type-c-aaa-battery-baterai/model-4-pcs.glb": {
-   "w": 4.5,
-   "d": 1,
-   "h": 4.6,
+   "w": 4.3,
+   "d": 1.1,
+   "h": 4.5,
    "unit": "m"
   },
   "assets/items/vazra-rechargeable-usb-type-c-aa-battery-baterai/model.glb": {
-   "w": 3,
-   "d": 1.4,
-   "h": 5.2,
+   "w": 2.9,
+   "d": 1.5,
+   "h": 5.1,
    "unit": "m"
   },
   "assets/items/vazra-rechargeable-usb-type-c-aa-battery-baterai/model-4-pcs.glb": {
-   "w": 6.2,
-   "d": 1.4,
-   "h": 5.2,
+   "w": 5.9,
+   "d": 1.5,
+   "h": 5.1,
    "unit": "m"
   },
   "assets/items/capra-deluxe-ottoman/model-ai.glb": {
@@ -1380,6 +1380,36 @@
    "w": 40.3,
    "d": 40.3,
    "h": 111.6,
+   "unit": "m"
+  },
+  "assets/items/capra-deluxe-2s/model.glb": {
+   "w": 144,
+   "d": 90,
+   "h": 71.4,
+   "unit": "m"
+  },
+  "assets/items/capra-signature-1s/model.glb": {
+   "w": 80,
+   "d": 80,
+   "h": 69.9,
+   "unit": "m"
+  },
+  "assets/items/capra-deluxe-1s/model.glb": {
+   "w": 85,
+   "d": 90,
+   "h": 69.8,
+   "unit": "m"
+  },
+  "assets/items/capra-signature-2s/model.glb": {
+   "w": 130,
+   "d": 80,
+   "h": 71.4,
+   "unit": "m"
+  },
+  "assets/items/capra-deluxe-ottoman/model.glb": {
+   "w": 72.1,
+   "d": 72.1,
+   "h": 40.2,
    "unit": "m"
   }
  }
