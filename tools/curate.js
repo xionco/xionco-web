@@ -50,7 +50,7 @@ function curate(items) {
   // CAPRA Deluxe Ottoman: belum ada halamannya → dari varian "Ottoman" halaman CAPRA Deluxe gabungan
   const dl = byId.capra, ov = dl && (dl.variants || []).find((v) => /ottoman/i.test(v.label));
   if (ov && !byId['capra-deluxe-ottoman']) {
-    const p = Object.assign({}, dl, { id: 'capra-deluxe-ottoman', price: ov.price, was: ov.was, img: ov.img, images: [ov.img], variants: [], variant: -1, sold: 0, model: '', vmodels: undefined, url: dl.url, local: true });   // local: dipertahankan import berikutnya
+    const p = Object.assign({}, dl, { id: 'capra-deluxe-ottoman', higprodukID: undefined, price: ov.price, was: ov.was, img: ov.img, images: [ov.img], variants: [], variant: -1, sold: 0, model: '', vmodels: undefined, url: dl.url, local: true });   // local: dipertahankan import berikutnya
     items.splice(items.indexOf(dl) + 1, 0, p); byId[p.id] = p;
   }
   const ot = byId['capra-deluxe-ottoman'];
@@ -160,15 +160,19 @@ function curate(items) {
   const seatsOf = (p) => { const t = p.id + ' ' + p.type + ' ' + p.name; if (/\bset\b|set-l/i.test(t)) return 'set'; const m = t.match(/(\d)\s*-?\s*seat/i) || t.match(/sf(\d)s/i); const n = m ? +m[1] : 3; return n >= 4 ? 'big' : n; };
   const stdSrc = ((byId.guise && byId.guise.variants) || []).filter((v) => v.group === 'Fabric' && !v.auto);
   const plus = (v, add) => (v ? v + add : v);
-  const std = (price, was, img) => [{ key: 'Std-Foto', label: 'Seperti foto', group: 'Fabric', fabric: '', hex: null, price, was, img, on: true, subs: [], auto: 'std' }]
-    .concat(stdSrc.map((v) => ({ key: 'Std-' + v.label, label: v.label, group: 'Fabric', fabric: v.fabric, hex: v.hex, price, was, img, nophoto: true, on: false, subs: [], auto: 'std' })));
-  const elite = (fb, fx, a, x) => EC.map((e) => ({ key: 'Elite-' + e[0], label: e[0] + ' ' + e[1], group: 'Elite Fabric', fabric: 'Elite Color ' + e[0] + ' ' + e[1], hex: e[2],
-    price: plus(a.price, fb), was: plus(a.was, fb), img: a.img, nophoto: true, on: false, subs: [], auto: 'elite' })).concat(!x ? [] : EL.map((e) => ({ key: 'EliteFX-' + e[0], label: e[0] + ' ' + e[1],
-    group: 'Elite Faux leather', fabric: 'Elite Color ' + e[0] + ' ' + e[1], hex: e[2], price: plus(x.price, fx), was: plus(x.was, fx), img: x.img, nophoto: true, on: false, subs: [], auto: 'elite' })));
+  /* Komponen harga (shared/price-calc.js): priceFrom = simpul dasar ([] produk · [kunci varian] · [kunci varian, label sub]),
+     priceAdd = tambahan Elite. Final = Final(dasar) + tambahan — harga tetap ditulis di price (cadangan). */
+  const std = (price, was, img, from) => [{ key: 'Std-Foto', label: 'Seperti foto', group: 'Fabric', fabric: '', hex: null, price, was, img, on: true, subs: [], auto: 'std', priceFrom: from }]
+    .concat(stdSrc.map((v) => ({ key: 'Std-' + v.label, label: v.label, group: 'Fabric', fabric: v.fabric, hex: v.hex, price, was, img, nophoto: true, on: false, subs: [], auto: 'std', priceFrom: from })));
+  const eAdd = (k, add) => [{ k, add }];
+  const elite = (fb, fx, a, x, fromA, fromX, kFb, kFx) => EC.map((e) => ({ key: 'Elite-' + e[0], label: e[0] + ' ' + e[1], group: 'Elite Fabric', fabric: 'Elite Color ' + e[0] + ' ' + e[1], hex: e[2],
+    price: plus(a.price, fb), was: plus(a.was, fb), img: a.img, nophoto: true, on: false, subs: [], auto: 'elite', priceFrom: fromA, priceAdd: eAdd(kFb, fb) })).concat(!x ? [] : EL.map((e) => ({ key: 'EliteFX-' + e[0], label: e[0] + ' ' + e[1],
+    group: 'Elite Faux leather', fabric: 'Elite Color ' + e[0] + ' ' + e[1], hex: e[2], price: plus(x.price, fx), was: plus(x.was, fx), img: x.img, nophoto: true, on: false, subs: [], auto: 'elite', priceFrom: fromX, priceAdd: eAdd(kFx, fx) })));
   const strip = (L) => (L || []).filter((v) => !v.auto);
   if (stdSrc.length) items.forEach((p) => {
     if (!isSofa(p)) return;
     const n = seatsOf(p), fb = ELITE_FIX[p.id] != null ? ELITE_FIX[p.id] : ELITE_FB[n], fx = ELITE_FX[n];
+    const kFb = ELITE_FIX[p.id] != null ? 'elite.fix.' + p.id : 'elite.fb.' + n, kFx = 'elite.fx.' + n;
     p.variants = strip(p.variants); p.variants.forEach((v) => { if (v.subs) v.subs = strip(v.subs); });
     // C138.3 (pemilik, 18 Nov): CAMEO di Tokopedia = 01 FB Black · 02 FB Kiwi · 03 FB Midgrey · 04 FB Elite (harga sama untuk 3 warna FB);
     // xionco.shop hanya punya FB Black + Pet Friendly (abu-abu muda). Warna kain FB = kain sofa bed EORDE/TESSE (hex dari xionco.shop).
@@ -177,26 +181,27 @@ function curate(items) {
       if (b) {
         Object.assign(b, { label: 'Black', group: 'Fabric', fabric: 'FB Black', hex: '#262b2d' });
         p.variants.splice(p.variants.indexOf(b) + 1, 0, ...[['Kiwi', '#bca20b'], ['Mid Grey', '#4e5351']].map(([l, h]) => ({ key: 'FB ' + l, label: l, group: 'Fabric', fabric: 'FB ' + l,
-          hex: h, price: b.price, was: b.was, img: b.img, nophoto: true, on: false, subs: [], auto: 'std' })));
+          hex: h, price: b.price, was: b.was, img: b.img, nophoto: true, on: false, subs: [], auto: 'std', priceFrom: [b.key] })));
       }
       if (pf) Object.assign(pf, { group: 'Fabric', fabric: 'Pet Friendly', hex: '#c9c9c6' });
     }
     const vs = p.variants, minOf = (L) => L.reduce((a, v) => (v.price && (!a.price || v.price < a.price) ? v : a), L[0]);
     if (/^cubix-series-/.test(p.id) && vs.length && vs[0].subs && vs[0].subs.length) {   // CUBIX: kain = sub-pilihan tiap kayu
-      vs.forEach((v) => { const a = minOf(v.subs); v.subs = v.subs.concat(elite(fb, 0, { price: a.price || v.price, was: a.was || v.was, img: a.img || v.img }, null)); });
+      vs.forEach((v) => { const a = minOf(v.subs); v.subs = v.subs.concat(elite(fb, 0, { price: a.price || v.price, was: a.was || v.was, img: a.img || v.img }, null, a.price ? [v.key, a.label] : [v.key], null, kFb)); });
       return;
     }
     if (vs.some((v) => v.hex || /fabric|faux|(^|\s)fb\b|pet friendly/i.test((v.group || '') + ' ' + v.label))) {   // sudah punya kain → tambah Elite (Elite kulit sintetis bila ada faux leather)
       const fbV = vs.filter((v) => !/faux/i.test(v.group || '')), fxV = vs.filter((v) => /faux/i.test(v.group || ''));
-      p.variants = vs.concat(elite(fb, fx, minOf(fbV.length ? fbV : vs), fxV.length ? minOf(fxV) : null));
+      const bA = minOf(fbV.length ? fbV : vs), bX = fxV.length ? minOf(fxV) : null;
+      p.variants = vs.concat(elite(fb, fx, bA, bX, [bA.key], bX ? [bX.key] : null, kFb, kFx));
       return;
     }
     if (vs.length) {   // varian = susunan / ukuran (mis. EORDE recliner) → kain sebagai sub-pilihan tiap varian
-      vs.forEach((v) => { v.subs = std(v.price, v.was, v.img).concat(elite(fb, 0, v, null)); });
+      vs.forEach((v) => { v.subs = std(v.price, v.was, v.img, [v.key]).concat(elite(fb, 0, v, null, [v.key], null, kFb)); });
       p.sTitle = p.sTitle || 'Warna kain';
       return;
     }
-    p.variants = std(p.price, p.was, p.img).concat(elite(fb, 0, p, null)); p.variant = 0;   // belum ada kain → standar + Elite
+    p.variants = std(p.price, p.was, p.img, []).concat(elite(fb, 0, p, null, [], null, kFb)); p.variant = 0;   // belum ada kain → standar + Elite
   });
   // Koreksi warna kain dari pemilik (hex xionco.shop kurang tepat). Custard: pemilik 24 Okt 2026 — "seharusnya agak kekuningan cream"
   const HEX_FIX = { custard: '#ead592' };

@@ -6,8 +6,10 @@
    GET  /api/prices?sub=kursi.sofa   → isian terakhir per kartu untuk jenis itu
    GET  /api/prices?all=1             → seluruh riwayat (untuk diringkas & diterapkan ke harga Customize)
    POST /api/prices  { sub, grp, opt, ctx, price, note, name, label, site }  → simpan satu kartu
-   /api/t, /api/order, /api/ref/KODE → worker/funnel.js (alur iklan → pesanan) */
+   /api/t, /api/order, /api/ref/KODE → worker/funnel.js (alur iklan → pesanan)
+   GET  /api/master-price?ids=69,70   → worker/master-price.js (harga Master HIG price1, cache ±10 menit) */
 import { funnel, FUNNEL_SCHEMA } from './funnel.js';   // alur iklan → pesanan (UTM, event, pesanan situs)
+import { masterPrice } from './master-price.js';
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS price_submit (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,6 +63,9 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/api/t' || url.pathname === '/api/order' || url.pathname.indexOf('/api/ref/') === 0) {
       try { return await funnel(req, env, url, ctx, json, setup); } catch (e) { return json({ ok: false, error: e.code ? e.message : 'server' }, e.code || 500); }
+    }
+    if (url.pathname === '/api/master-price') {
+      try { return await masterPrice(req, env, ctx, url); } catch (e) { return json({ ok: false, error: 'server' }, 500); }
     }
     if (url.pathname === '/api/prices') {
       try { return await prices(req, env, url); } catch (e) { return json({ ok: false, error: 'server', detail: String(e && e.message || e).slice(0, 200) }, 500); }

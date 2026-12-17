@@ -20,6 +20,8 @@
      checks() / setCheck(key, bool)
      pricing() / savePricing(obj) / resetPricing()  harga Customize (selisih dari bawaan custom-spec.js)
      features() / saveFeatures(obj)                 fitur situs { ruang, cubix, bisnis, manufaktur: true|false } (Galeri selalu ada, 28 Okt)
+                                                    + masterPrice: harga Master HIG (price1) lewat /api/master-price (shared/master-price.js)
+     masterPrice()         status harga master terakhir { on, ok, source, error, applied, same, kept, listing, locked, derived, errors }
      settings() / setSetting(key, value)          (selalu per browser)
      assetList()           Promise<string[]> daftar file di assets/ (mode folder)
      exportAll() / importAll(obj) / resetAll()
@@ -62,6 +64,20 @@
   var EMPTY = { products: function () { return clone(DEFAULTS); }, customs: function () { return []; }, checks: function () { return {}; }, pricing: function () { return {}; }, features: function () { return {}; } };
   var NAMES = ['products', 'customs', 'checks', 'pricing', 'features'];
   var state = { mode: 'browser', products: null, customs: null, checks: null, pricing: null, features: null, updated: {} };
+  /* Harga Master HIG (price1): hanya untuk tampilan situs (activeProducts). products() tetap harga statis —
+     itulah yang diedit di Developer Settings & disimpan ke data/products.json, sekaligus cadangan bila API gagal. */
+  var master = { on: false, ok: false, source: 'none', prices: null, error: null };
+  var warned = false;
+  function loadMaster() {
+    master = { on: false, ok: false, source: 'none', prices: null, error: null };
+    if (!HTTP || !window.XMP || !(state.features && state.features.masterPrice)) return Promise.resolve();
+    master.on = true;
+    var ids = window.XMP.collectIds((state.products || []).filter(function (p) { return p.status === 'aktif'; }));
+    return window.XMP.load({ ids: ids, endpoint: ROOT + 'api/master-price', log: function (err) {
+      if (warned) return; warned = true;   // satu catatan per halaman, tanpa membanjiri console
+      try { console.warn('[XIONCO] Harga master tidak tersedia — memakai harga katalog (data/products.json): ' + err); } catch (e) {}
+    } }).then(function (r) { master.ok = r.ok; master.source = r.source; master.prices = r.prices; master.error = r.error || null; });
+  }
   function getJSON(url) {
     return fetch(url, { cache: 'no-store', headers: { 'X-XIONCO': '1' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
@@ -122,6 +138,8 @@
       });
     }).then(function () {
       NAMES.forEach(function (n) { if (state[n] == null) { state[n] = EMPTY[n](); state.updated[n] = null; } });
+      return loadMaster();   // tidak pernah gagal: tanpa harga master → harga statis
+    }).then(function () {
       if (XV.PRODUCTS) XV.PRODUCTS = DB.activeProducts();
       if (window.XC && XC.setPricing) XC.setPricing(state.pricing);
       return DB;
@@ -139,7 +157,12 @@
     defaults: function () { return clone(DEFAULTS); },
     products: function () { return clone(state.products || DEFAULTS); },
     isModified: function () { return !!state.updated.products; },
-    activeProducts: function () { return DB.products().filter(function (p) { return p.status === 'aktif'; }); },
+    activeProducts: function () {
+      var list = DB.products().filter(function (p) { return p.status === 'aktif'; });
+      if (master.prices && window.XMP) { var st = window.XMP.apply(list, master.prices); master.applied = st.applied; master.same = st.same; master.kept = st.kept; master.listing = st.listing; master.locked = st.locked; master.derived = st.derived; master.errors = st.errors; }
+      return list;
+    },
+    masterPrice: function () { var m = clone(Object.assign({}, master, { prices: undefined })); m.ids = master.prices ? Object.keys(master.prices).length : 0; return m; },
     saveProducts: function (list) { state.products = list.map(normalize); emit('products'); return persist('products'); },
     resetProducts: function () { state.products = clone(DEFAULTS); emit('products'); return persist('products', true); },
     savedAt: function (k) { return state.updated[k] || null; },

@@ -16,6 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { idOf, variantId } = require('./hig-ids');   // higprodukID → Master Price HIG (price1)
+const withHig = (o, id) => (id ? Object.assign(o, { higprodukID: id }) : o);
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.resolve(ROOT, process.argv[2] || 'data/source/xionco-shop.json');
@@ -35,7 +37,7 @@ try {
     const L = live[r.id]; if (!L) return r;
     const imgs = [L.main_img_display || (L.imageurl || [])[0]].concat(L.imageurl || []).filter((u, i, a) => u && a.indexOf(u) === i);
     return Object.assign({}, r, { katagori: L.katagori, main_produk: L.main_produk, main_price: L.main_price, price_coret: L.price_coret, totalterjual: L.totalterjual,
-      tipevariant: L.tipevariant, listvariant: L.listvariant, imageurl: imgs, deskripsi: txt(L.diskripsi) || r.deskripsi, spesifikasi: L.spesifikasi || r.spesifikasi, videoUrl: L.videoUrl || r.videoUrl });
+      tipevariant: L.tipevariant, listvariant: L.listvariant, higprodukID: L.higprodukID, imageurl: imgs, deskripsi: txt(L.diskripsi) || r.deskripsi, spesifikasi: L.spesifikasi || r.spesifikasi, videoUrl: L.videoUrl || r.videoUrl });
   });
 } catch (e) { console.log('(tanpa data live xionco.shop — jalankan node tools/fetch-shop.js)'); }
 const IMG = src.imageBase || 'https://hig3141592653.my.id';
@@ -111,19 +113,19 @@ function variantsOf(row) {
     const raw = String(v.variant || '').trim();
     const m = raw.match(/^(Fabric|Faux|Leather)\s*-\s*(.+)$/i);
     const group = m ? (/faux/i.test(m[1]) ? 'Faux leather' : title(m[1].toUpperCase())) : '';
-    const subsRaw = (v.subvariant || []).map((s) => ({
+    const subsRaw = (v.subvariant || []).map((s) => withHig({
       label: String(s.subvariant || '').trim(), price: num(s.price), was: num(s.price_coret),
       img: full(s.imageurl), hex: hex(s.hexcode), on: !!s.checked
-    })).filter((s) => s.label);
+    }, idOf(s))).filter((s) => s.label);
     // satu sub-varian berkode internal (mis. "SK") tidak perlu dipilih pembeli
     const subs = subsRaw.length > 1 ? subsRaw : [];
     const first = subsRaw.find((s) => s.on) || subsRaw[0] || {};
-    return {
+    return withHig({
       key: raw, label: title(m ? m[2] : raw), group,
       fabric: fabricName(v.colorhig || first.colorhig), hex: hex(v.hexcode) || first.hex || null,
       price: num(v.price) || first.price || null, was: num(v.price_coret) || first.was || null,
       img: full(v.imageurl) || first.img || '', on: !!v.checked, subs
-    };
+    }, variantId(v));   // ID mengikuti sumber harga varian (varian sendiri / sub pertama)
   }).filter((v) => v.key);
   const def = Math.max(0, list.findIndex((v) => v.key === row.main_produk), list.findIndex((v) => v.on));
   return { list, def: list.length ? Math.min(def, list.length - 1) : -1 };
@@ -158,6 +160,7 @@ const shopItems = src.rows.map((row) => {
     url: SHOP + shopSlug(row.namaproduk),
     kats: k.slice(),   // kategori xionco.shop (filter Koleksi)
     shopId: row.id,
+    ...(idOf(row) ? { higprodukID: idOf(row) } : {}),   // Master Price HIG (databaseallitem.no) — lihat tools/hig-ids.js
     shopName: row.namaproduk,
     bg: 'white',
     status: cat ? 'aktif' : 'draft'

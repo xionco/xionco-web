@@ -84,10 +84,21 @@ function listAssets() {
   return out;
 }
 
+/* /api/master-price lokal: menjalankan worker/master-price.js apa adanya (tanpa cache Cloudflare).
+   Isi env MASTER_PRICE_URL (+ MASTER_PRICE_KEY) sebelum `node tools/serve.js`; kosong → 503 → situs memakai harga statis. */
+function masterPriceLocal(req, res) {
+  import('../worker/master-price.js').then((m) => {
+    const url = new URL(req.url, 'http://localhost');
+    return m.masterPrice(new Request(url, { method: req.method }), process.env, null, url, { cache: null });
+  }).then((r) => r.text().then((t) => { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(t); }))
+    .catch((e) => send(res, 500, { ok: false, error: 'server' }));
+}
+
 function api(req, res, p) {
   if (p === '/api/t' || p === '/api/order' || p.indexOf('/api/ref/') === 0) return funnelApi.handle(req, res, p, send, isLocalHost);
   if (p.indexOf('/api/pub/') === 0 || p === '/api/quotes' || p.indexOf('/api/quotes/') === 0) return quotes.handle(req, res, p, send, isLocalHost);   // publik + admin penawaran
-  if (!isLocalHost(req)) return send(res, 403, { ok: false, error: 'Hanya dari localhost' });
+  if (p === '/api/master-price') return masterPriceLocal(req, res);   // harga Master HIG — modul worker yang sama (MASTER_PRICE_URL dari env)
+  if (!isLocalHost(req))return send(res, 403, { ok: false, error: 'Hanya dari localhost' });
   // penulisan butuh header khusus → permintaan dari situs lain diblokir browser (CORS)
   if (req.method !== 'GET' && req.headers['x-xionco'] !== '1') return send(res, 403, { ok: false, error: 'Header tidak valid' });
 

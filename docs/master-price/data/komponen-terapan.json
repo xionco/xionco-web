@@ -1,0 +1,1844 @@
+{
+ "option": [
+  {
+   "product": "kyrios",
+   "node": "Black",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "kyrios",
+   "node": "Canyon",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "kyrios",
+   "node": "D. Grey",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "kyrios",
+   "node": "Peanut",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "kyrios",
+   "node": "Snow",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "kyrios",
+   "node": "Vl. Grey",
+   "k": "material.fauxleather",
+   "add": 690000,
+   "baseId": 69
+  },
+  {
+   "product": "guise",
+   "node": "Black",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "guise",
+   "node": "Canyon",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "guise",
+   "node": "D. Grey",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "guise",
+   "node": "Peanut",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "guise",
+   "node": "Snow",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "guise",
+   "node": "Vl. Grey",
+   "k": "material.fauxleather",
+   "add": 450000,
+   "baseId": 67
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Graphite › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Mid Grey › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Black › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Ivory › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Custard › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Kiwi › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Blue › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Red › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Brown › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "tesse-kursi-puff-ottoman",
+   "node": "Moss › Luar 3 Layer",
+   "k": "packing.luar3layer",
+   "add": 30000,
+   "baseId": 133
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "Black",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "Canyon",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "D. Grey",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "Peanut",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "Snow",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "kyrios-1-seater",
+   "node": "Vl. Grey",
+   "k": "material.fauxleather",
+   "add": 200000,
+   "baseId": 68
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "Black",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "Canyon",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "D. Grey",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "Peanut",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "Snow",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-2-seater",
+   "node": "Vl. Grey",
+   "k": "material.fauxleather",
+   "add": 300000,
+   "baseId": 66
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "Black",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "Canyon",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "D. Grey",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "Peanut",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "Snow",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "guise-1-seater",
+   "node": "Vl. Grey",
+   "k": "material.fauxleather",
+   "add": 250000,
+   "baseId": 65
+  },
+  {
+   "product": "gliza-tv-cabinet-stand",
+   "node": "Packing Kayu",
+   "k": "packing.kayu",
+   "add": 300000,
+   "baseId": 62
+  },
+  {
+   "product": "aether-cloud-ae8",
+   "node": "Bulb included",
+   "k": "lamp.bulb",
+   "add": 30000,
+   "baseId": 797
+  }
+ ],
+ "lockedReal": [
+  {
+   "product": "cameo",
+   "node": "Pet Friendly",
+   "id": 17,
+   "price": 5700000,
+   "price1": 5280800,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 17 dan tidak ada yang = master (beda dengan \"Black\": Rp1.108.000)"
+  },
+  {
+   "product": "cameo",
+   "node": "Black",
+   "id": 17,
+   "price": 4592000,
+   "price1": 5280800,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "canis",
+   "node": "Ivory",
+   "id": 18,
+   "price": 7150000,
+   "price1": 8222500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "canis",
+   "node": "Graphite",
+   "id": 18,
+   "price": 7150000,
+   "price1": 8222500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "canis",
+   "node": "Black",
+   "id": 18,
+   "price": 7150000,
+   "price1": 8222500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "canis",
+   "node": "Mid Grey",
+   "id": 18,
+   "price": 7150000,
+   "price1": 8222500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "eorde",
+   "node": "5 Seater Tanpa Mesin",
+   "id": 707,
+   "price": 24800000,
+   "price1": 18400000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "5 Seater 1 Mesin",
+   "id": 708,
+   "price": 28800000,
+   "price1": 21275000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "5 Seater 2 Mesin",
+   "id": 709,
+   "price": 33300000,
+   "price1": 24150000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "6 Seater Tanpa Mesin",
+   "id": 710,
+   "price": 31600000,
+   "price1": 23575000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "6 Seater 1 Mesin",
+   "id": 711,
+   "price": 35600000,
+   "price1": 26450000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "6 Seater 2 Mesin",
+   "id": 712,
+   "price": 39600000,
+   "price1": 29325000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type A Tanpa Mesin",
+   "id": 713,
+   "price": 34800000,
+   "price1": 25300000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type A 1 Mesin",
+   "id": 714,
+   "price": 38800000,
+   "price1": 28175000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type A 2 Mesin",
+   "id": 715,
+   "price": 42800000,
+   "price1": 31050000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type B Tanpa Mesin",
+   "id": 716,
+   "price": 35100000,
+   "price1": 27025000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type B 1 Mesin",
+   "id": 717,
+   "price": 39600000,
+   "price1": 29900000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type B 2 Mesin",
+   "id": 718,
+   "price": 44100000,
+   "price1": 32775000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type C Tanpa Mesin",
+   "id": 719,
+   "price": 35100000,
+   "price1": 27025000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type C 1 Mesin",
+   "id": 720,
+   "price": 44100000,
+   "price1": 29900000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type C 2 Mesin",
+   "id": 721,
+   "price": 28500000,
+   "price1": 32775000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type D Tanpa Mesin",
+   "id": 722,
+   "price": 36400000,
+   "price1": 28750000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type D 1 Mesin",
+   "id": 723,
+   "price": 40900000,
+   "price1": 31625000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "7 Seater Type D 2 Mesin",
+   "id": 724,
+   "price": 45400000,
+   "price1": 34500000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "8 Seater Tanpa Mesin",
+   "id": 725,
+   "price": 39600000,
+   "price1": 29900000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "8 Seater 1 Mesin",
+   "id": 726,
+   "price": 44100000,
+   "price1": 32775000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "8 Seater 2 Mesin",
+   "id": 727,
+   "price": 48600000,
+   "price1": 35650000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "9 Seater Tanpa Mesin",
+   "id": 728,
+   "price": 44100000,
+   "price1": 33350000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "9 Seater 1 Mesin",
+   "id": 729,
+   "price": 48600000,
+   "price1": 36225000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "eorde",
+   "node": "9 Seater 2 Mesin",
+   "id": 730,
+   "price": 48600000,
+   "price1": 39100000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "nora",
+   "node": "",
+   "id": 88,
+   "price": 957000,
+   "price1": 1759200,
+   "reason": "TERVERIFIKASI SALAH ID — Salah mapping ID — ID 88 = \"NORA - Dining Table\", sedangkan produk situs = NORA Dining chair"
+  },
+  {
+   "product": "geom",
+   "node": "Putih",
+   "id": 61,
+   "price": 1850000,
+   "price1": 2127500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "geom",
+   "node": "Hitam",
+   "id": 61,
+   "price": 1850000,
+   "price1": 2127500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "geom",
+   "node": "Abu-abu",
+   "id": 61,
+   "price": 1850000,
+   "price1": 2127500,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubixct",
+   "node": "Terang",
+   "id": 40,
+   "price": 1120000,
+   "price1": 1288000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubixct",
+   "node": "Gelap",
+   "id": 41,
+   "price": 1120000,
+   "price1": 897000,
+   "reason": "TERVERIFIKASI SALAH ID — Salah mapping ID — ID 41 = \"CUBIX Meja Sudut - Gelap\"; Coffee Table Gelap = ID 39 (Rp1.288.000)"
+  },
+  {
+   "product": "somno",
+   "node": "Ivory",
+   "id": 124,
+   "price": 20240000,
+   "price1": 2040000,
+   "reason": "DIDUKUNG DATA (salah ketik) — Salah ketik harga situs (satu digit berlebih: 20240000 vs 2040000)"
+  },
+  {
+   "product": "somno",
+   "node": "Ivory › 90cm",
+   "id": 124,
+   "price": 20240000,
+   "price1": 2040000,
+   "reason": "DIDUKUNG DATA (salah ketik) — Salah ketik harga situs (satu digit berlebih: 20240000 vs 2040000)"
+  },
+  {
+   "product": "ashara",
+   "node": "",
+   "id": 9,
+   "price": 24999200,
+   "price1": 28749080,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "syme",
+   "node": "Signature",
+   "id": 132,
+   "price": 9922500,
+   "price1": 7513000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "syme",
+   "node": "Prestige",
+   "id": 131,
+   "price": 10867500,
+   "price1": 7865000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "azedra",
+   "node": "",
+   "id": 777,
+   "price": 7900000,
+   "price1": 6500000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah) · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "barione-1-seater",
+   "node": "",
+   "id": 764,
+   "price": 2520000,
+   "price1": 2898000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk) · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Black",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Blue",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Custard",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Graphite",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Ivory",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Terang › Mid Grey",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Black",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Blue",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Custard",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Graphite",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Ivory",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-ottoman-kayu-terang",
+   "node": "Gelap › Mid Grey",
+   "id": null,
+   "price": 892500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "barione-3-seater",
+   "node": "",
+   "id": 763,
+   "price": 3874500,
+   "price1": 4455675,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk) · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Black",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Blue",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Custard",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Graphite",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Ivory",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Terang › Mid Grey",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Black",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Blue",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Custard",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Graphite",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Ivory",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-3-seaters-ac-al-ac-kayu-terang",
+   "node": "Gelap › Mid Grey",
+   "id": null,
+   "price": 3192000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "sf3s-142",
+   "node": "",
+   "id": 824,
+   "price": 5260000,
+   "price1": 4860000,
+   "reason": "DIDUKUNG DATA (tertukar) — Harga tertukar dengan SF3S 174 (ID 825): harga situs ini = master ID 825 dan sebaliknya · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Black",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Blue",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Custard",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Graphite",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Ivory",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Mid Grey",
+   "id": 768,
+   "price": 1416000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Black",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Canyon",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "D. Grey",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Peanut",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Snow",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "guise-ottoman",
+   "node": "Vl. Grey",
+   "id": 768,
+   "price": 1666000,
+   "price1": 1628400,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 768 dan tidak ada yang = master (beda dengan \"Black\": Rp250.000)"
+  },
+  {
+   "product": "sf3s-074",
+   "node": "",
+   "id": 821,
+   "price": 4600000,
+   "price1": 3550000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah) · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Blue",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Custard",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Graphite",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Ivory",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Mid Grey",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Black",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Canyon",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 769 dan tidak ada yang = master (beda dengan \"Blue\": Rp150.000)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "D. Grey",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 769 dan tidak ada yang = master (beda dengan \"Blue\": Rp150.000)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Peanut",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 769 dan tidak ada yang = master (beda dengan \"Blue\": Rp150.000)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Snow",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 769 dan tidak ada yang = master (beda dengan \"Blue\": Rp150.000)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Vl. Grey",
+   "id": 769,
+   "price": 2550000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 769 dan tidak ada yang = master (beda dengan \"Blue\": Rp150.000)"
+  },
+  {
+   "product": "guise-storage-bench",
+   "node": "Black",
+   "id": 769,
+   "price": 2400000,
+   "price1": 2760000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "sf3s-x07",
+   "node": "",
+   "id": 831,
+   "price": 8420000,
+   "price1": 6240000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah) · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "stax-minimalis-stackable-chair",
+   "node": "Set",
+   "id": 806,
+   "price": 4320000,
+   "price1": 4360000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Black",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Blue",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Custard",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Graphite",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Ivory",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Terang › Mid Grey",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Black",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Blue",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Custard",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Graphite",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Ivory",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-2-seater-ac-ac-kayu-terang",
+   "node": "Gelap › Mid Grey",
+   "id": null,
+   "price": 2194500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Black",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Blue",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Custard",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Graphite",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Ivory",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Terang › Mid Grey",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Black",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Blue",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Custard",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Graphite",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Ivory",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-al-kayu-terang",
+   "node": "Gelap › Mid Grey",
+   "id": null,
+   "price": 997500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Black",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Blue",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Custard",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Graphite",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Ivory",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Terang › Mid Grey",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Black",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Blue",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Custard",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Graphite",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Ivory",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "cubix-series-1-seater-ac-kayu-terang",
+   "node": "Gelap › Mid Grey",
+   "id": null,
+   "price": 1102500,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "delune-series-sw14",
+   "node": "",
+   "id": 771,
+   "price": 3614000,
+   "price1": 3164000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "sf3s-174",
+   "node": "",
+   "id": 825,
+   "price": 4860000,
+   "price1": 5260000,
+   "reason": "DIDUKUNG DATA (tertukar) — Harga tertukar dengan SF3S 142 (ID 824): harga situs ini = master ID 824 dan sebaliknya · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js"
+  },
+  {
+   "product": "cubix-series-meja-sudut-side",
+   "node": "Terang",
+   "id": 42,
+   "price": 780000,
+   "price1": 897000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-meja-sudut-side",
+   "node": "Gelap",
+   "id": 41,
+   "price": 780000,
+   "price1": 897000,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "halved-dining-table",
+   "node": "",
+   "id": 71,
+   "price": 7890000,
+   "price1": 3575000,
+   "reason": "NEEDS REVIEW — Kemungkinan beda ukuran — ID 71 = \"HALVED 200\" — situs tidak menyebut ukuran; cek apakah harga situs untuk ukuran lain"
+  },
+  {
+   "product": "eorde-coffee-table",
+   "node": "",
+   "id": 55,
+   "price": 4899000,
+   "price1": 5633850,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cruiseo-dining-table",
+   "node": "",
+   "id": 4,
+   "price": 19350000,
+   "price1": 516000,
+   "reason": "TERVERIFIKASI SALAH ID — Salah mapping ID — ID 4 = \"AETHER - CLOUD K100\" (lampu), bukan meja makan CRUISEO"
+  },
+  {
+   "product": "ashara-54-nightstand",
+   "node": "",
+   "id": 10,
+   "price": 6799200,
+   "price1": 7819080,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "eorde-curio-tv-cabinet",
+   "node": "",
+   "id": 58,
+   "price": 5199000,
+   "price1": 5978850,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "aether-series-cloud-r7",
+   "node": "100cm",
+   "id": 675,
+   "price": 503000,
+   "price1": 503280,
+   "reason": "NEEDS REVIEW — Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan"
+  },
+  {
+   "product": "aether-series-cloud-m1",
+   "node": "",
+   "id": 677,
+   "price": 818000,
+   "price1": 546240,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "void-sky-vx1",
+   "node": "",
+   "id": 678,
+   "price": 819000,
+   "price1": 401600,
+   "reason": "TERVERIFIKASI SALAH ID — Salah mapping ID — ID 678 = \"VOID - Cloud G1\", bukan VOID SKY VX1"
+  },
+  {
+   "product": "oz-floor-lamp-stand",
+   "node": "White",
+   "id": 695,
+   "price": 936000,
+   "price1": 788000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "oz-floor-lamp-stand",
+   "node": "Black",
+   "id": 694,
+   "price": 936000,
+   "price1": 788000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "aether-sky-r100",
+   "node": "",
+   "id": 2,
+   "price": 398680,
+   "price1": 398000,
+   "reason": "NEEDS REVIEW — Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan"
+  },
+  {
+   "product": "somno-bed-pillow",
+   "node": "Standar",
+   "id": 128,
+   "price": 99000,
+   "price1": 159000,
+   "reason": "DIDUKUNG DATA (tertukar) — Harga tertukar dengan \"Standar Lite\" (ID 129): harga situs ini = master ID 129 dan sebaliknya"
+  },
+  {
+   "product": "somno-bed-pillow",
+   "node": "Standar Lite",
+   "id": 129,
+   "price": 159000,
+   "price1": 99000,
+   "reason": "DIDUKUNG DATA (tertukar) — Harga tertukar dengan \"Standar\" (ID 128): harga situs ini = master ID 128 dan sebaliknya"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Black",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Graphite",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Mid Grey",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Moss",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Red",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Blue",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Kiwi",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Brown",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Custard",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-b",
+   "node": "Ivory",
+   "id": 36,
+   "price": 108000,
+   "price1": 124200,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "side-table-new",
+   "node": "Solid Wood",
+   "id": 4,
+   "price": 1600000,
+   "price1": 516000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 4 dan tidak ada yang = master (beda dengan \"Hpl\": Rp400.000)"
+  },
+  {
+   "product": "side-table-new",
+   "node": "Hpl",
+   "id": 4,
+   "price": 1200000,
+   "price1": 516000,
+   "reason": "NEEDS REVIEW — Beberapa varian berbagi ID 4 dan tidak ada yang = master (beda dengan \"Solid Wood\": −Rp400.000)"
+  },
+  {
+   "product": "storage-tray-each",
+   "node": "S",
+   "id": 647,
+   "price": 9978,
+   "price1": 9900,
+   "reason": "NEEDS REVIEW — Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan"
+  },
+  {
+   "product": "storage-tray-each",
+   "node": "M",
+   "id": 648,
+   "price": 23978,
+   "price1": 24000,
+   "reason": "NEEDS REVIEW — Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan"
+  },
+  {
+   "product": "storage-tray-each",
+   "node": "L",
+   "id": 649,
+   "price": 19798,
+   "price1": 29000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  },
+  {
+   "product": "drinking-glass-each",
+   "node": "",
+   "id": 659,
+   "price": 38400,
+   "price1": 31900,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Custard",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Black",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Graphite",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Mid Grey",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Red",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Blue",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Ivory",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Moss",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Kiwi",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "cubix-series-throw-pillow-set",
+   "node": "Brown",
+   "id": 38,
+   "price": 173000,
+   "price1": 198950,
+   "reason": "NEEDS REVIEW — Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)"
+  },
+  {
+   "product": "mieru-round-wall-mirror",
+   "node": "",
+   "id": 845,
+   "price": 689000,
+   "price1": 649000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "capra-deluxe-ottoman",
+   "node": "",
+   "id": null,
+   "price": 2714000,
+   "price1": null,
+   "reason": "tanpa higprodukID"
+  },
+  {
+   "product": "acrylic-mirror-emerald-jade-122-x-244-cm-thickness-1-mm-akrilik-cermin",
+   "node": "",
+   "id": 198,
+   "price": 917700,
+   "price1": 772800,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "acrylic-mirror-blessing-gold-122-x-244-cm-thickness-1-mm-akrilik-cermin",
+   "node": "2 mm",
+   "id": 177,
+   "price": 931950,
+   "price1": 899250,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih rendah)"
+  },
+  {
+   "product": "acrylic-mirror-bronze-122-x-244-cm-thickness-1-mm-akrilik-cermin",
+   "node": "",
+   "id": 197,
+   "price": 772800,
+   "price1": 780500,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  },
+  {
+   "product": "acrylic-mirror-silver-122-x-244-cm-thickness-1-or-2-mm-akrilik-cermin",
+   "node": "1 mm",
+   "id": 178,
+   "price": 559512,
+   "price1": 588960,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  },
+  {
+   "product": "acrylic-mirror-silver-122-x-244-cm-thickness-1-or-2-mm-akrilik-cermin",
+   "node": "2 mm",
+   "id": 179,
+   "price": 931950,
+   "price1": 981000,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  },
+  {
+   "product": "acrylic-mirror-black-122-x-244-cm-thickness-1-mm-akrilik-cermin",
+   "node": "",
+   "id": 196,
+   "price": 772800,
+   "price1": 780500,
+   "reason": "NEEDS REVIEW — Belum terjelaskan (master lebih tinggi)"
+  }
+ ]
+}
