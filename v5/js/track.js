@@ -7,7 +7,9 @@
    • Event → server (/api/t → D1, + Conversions API bila kunci diisi), Meta Pixel (bila XV.TRACK.pixelId diisi)
      dan window.dataLayer. event_id sama di Pixel & server → Meta tidak menghitung dua kali.
    Kunci masih dummy (kosong): Pixel tidak dimuat; event tetap tercatat di server sendiri.
-   API: window.XT — src() · ref() · track(ev, data) · order(order) · waRef(text)
+   API: window.XT — src() · ref() · track(ev, data) · order(order, eid) · lead(order, res) · eid(ev) · waRef(text)
+   Tahap C (17-12-2026): order() hanya mengirim pesanan & mengembalikan respons server; Lead (Pixel + dataLayer) ditembak lewat
+   lead() SETELAH server mengonfirmasi, dengan nilai dari respons server dan event_id yang sama dengan CAPI di server.
    ========================================================================== */
 (function () {
   'use strict';
@@ -51,20 +53,31 @@
     catch (e) { return Promise.resolve({ ok: false }); }
   }
   // satu event: d = { ids: [...], value, name, n } (bebas, kecil)
+  var newEid = function (ev) { return String(ev).slice(0, 3).toLowerCase() + '-' + Date.now().toString(36) + rnd(4); };
   function track(ev, d) {
-    var eid = ev.slice(0, 3).toLowerCase() + '-' + Date.now().toString(36) + rnd(4);
+    var eid = newEid(ev);
     var custom = d && (d.value || d.ids) ? { currency: 'IDR', value: d.value || undefined, content_ids: d.ids, content_type: 'product' } : {};
     try { window.dataLayer.push(Object.assign({ event: 'xc_' + ev, xc_ref: A.ref, event_id: eid }, d || {})); } catch (e) {}
     if (window.fbq && ev !== 'Lead') { try { STD[ev] ? fbq('track', ev, custom, { eventID: eid }) : fbq('trackCustom', ev, custom, { eventID: eid }); } catch (e) {} }
     if (ev !== 'Lead') post('t', { vid: A.vid, ref: A.ref, ev: ev, eid: eid, url: location.href.slice(0, 300), first: A.first, last: A.last, d: d || null, fbp: cookie('_fbp'), fbc: A.fbc || cookie('_fbc') });
     return eid;
   }
-  // pesanan situs → server (D1) + Lead (Pixel di sini, Conversions API di server, event_id sama)
-  function order(o) {
-    var eid = 'lea-' + Date.now().toString(36) + rnd(4);
-    if (window.fbq) { try { fbq('track', 'Lead', { currency: 'IDR', value: o.total, content_ids: (o.items || []).map(function (i) { return i.id; }), content_type: 'product' }, { eventID: eid }); } catch (e) {} }
-    try { window.dataLayer.push({ event: 'xc_Lead', xc_ref: A.ref, event_id: eid, value: o.total, order_id: o.id }); } catch (e) {}
-    return post('order', { order: o, vid: A.vid, ref: A.ref, eid: eid, url: location.href.slice(0, 300), fbp: cookie('_fbp'), fbc: A.fbc || cookie('_fbc') });
+  // pesanan situs → server (D1). eid dipakai server untuk Lead Conversions API; respons server dikembalikan apa adanya (+ eid)
+  function order(o, eid) {
+    eid = eid || newEid('Lead');
+    return post('order', { order: o, vid: A.vid, ref: A.ref, eid: eid, url: location.href.slice(0, 300), fbp: cookie('_fbp'), fbc: A.fbc || cookie('_fbc') })
+      .then(function (r) { r = r && typeof r === 'object' ? r : { ok: false }; if (!r.eid) r.eid = eid; return r; });
+  }
+  // Lead Pixel — hanya setelah server mengonfirmasi pesanan; value dari server (tanpa value bila ada item yang belum bisa dihitung server)
+  var leadSent = {};
+  function lead(o, r) {
+    if (!o || !r || !r.eid || leadSent[o.id]) return false;
+    leadSent[o.id] = 1;
+    var custom = { currency: 'IDR', content_ids: (o.items || []).slice(0, 20).map(function (i) { return i.id; }), content_type: 'product' };
+    if (typeof r.value === 'number') custom.value = r.value;
+    if (window.fbq) { try { fbq('track', 'Lead', custom, { eventID: r.eid }); } catch (e) {} }
+    try { window.dataLayer.push({ event: 'xc_Lead', xc_ref: A.ref, event_id: r.eid, value: custom.value, order_id: o.id, verify: r.verify || null }); } catch (e) {}
+    return true;
   }
   var REFLINE = /\n*Ref: W-[A-Z0-9]{6}\s*$/;
   window.XT = {
@@ -72,6 +85,8 @@
     ref: function () { return A.ref; },
     track: track,
     order: order,
+    lead: lead,
+    eid: newEid,
     waRef: function (text) { return String(text || '').replace(REFLINE, '') + '\n\nRef: ' + A.ref; }
   };
   // setiap tombol / tautan WhatsApp = Contact

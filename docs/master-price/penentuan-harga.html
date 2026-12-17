@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penentuan harga XIONCO</title>
+<meta name="claude:search" content="Penjelasan cara harga produk ditentukan di situs toko furnitur: dari harga katalog, harga master, varian Elite dan opsi, penyesuaian ukuran, kit dan konfigurasi modular, sampai tas dan checkout. Berisi diagram alur, tabel rumus, daftar tambahan custom per produk yang bisa dicari, kalkulator contoh interaktif, dan daftar harga yang dikunci. Mirip dokumen kebijakan harga atau lembar audit harga.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#56606b,#9ba6b2);--line:light-dark(#e2e5e9,#27313b);--soft:light-dark(#f4f5f7,#161c22);--y:#ffd84a;--off:light-dark(#8a939c,#6c7782)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--line)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:var(--ink)}
+.mut{color:var(--mut)}
+small,.note{font-size:13px;color:var(--mut)}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll,pre{overflow-x:auto}
+.scroll a{flex:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-top:1px solid var(--line);white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2a6df4;outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.key{background:var(--y);color:#101418;padding:22px 24px;border-radius:6px}
+.key b{display:block;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:800;letter-spacing:-.03em}
+.key span{font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.figs span{font-size:14px;color:var(--mut)}
+figure{margin:28px 0 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:80ch}
+svg.flow{width:100%;min-width:760px;height:auto;display:block;color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:18px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.steps div{padding:16px;border-right:1px solid var(--line)}
+.steps div:last-child{border-right:0}
+.steps b{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.steps h3{margin-top:4px}
+.steps p{font-size:15px;margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+.rule{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.rule i{font-style:normal;font-weight:800;font-size:22px;line-height:1}
+.rule p{margin:2px 0 0;font-size:15px}
+.bars div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.bars i{display:block;height:14px;background:var(--ink);border-radius:2px}
+.bars i.o{background:var(--off)}
+.bars b{text-align:right}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,48px);margin-top:16px}
+.ctl{display:grid;gap:14px;align-content:start}
+label{font-size:14px;font-weight:700;display:grid;gap:6px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;min-height:44px;accent-color:#101418}
+:root[data-theme=dark] input[type=range]{accent-color:#eef1f4}
+.tog{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tog button{flex:1;min-height:44px;font:inherit;font-size:15px;font-weight:700;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600}
+.chk input{width:22px;height:22px}
+.out{border:1px solid var(--line);border-radius:8px;padding:6px 18px 14px}
+.out .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.out .r small{display:block}
+.out .r b{white-space:nowrap}
+.out .t{border-bottom:0;font-size:20px}
+.lst td{font-size:15px}.lst .ad{display:block;padding:2px 0}.lst .ad b{white-space:nowrap}.lst .ad small{display:block}.lst .c{color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}.tag.lk{background:var(--soft)}.tag.rv{background:var(--y);color:#101418;border-color:transparent}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}.bar2 label{flex:1 1 220px}.bar2 input{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.bar2 .tog{flex:1 1 340px}.cp{min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;border:1px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:16px 0 6px}.sum div{border-top:2px solid var(--ink);padding-top:6px}.sum b{display:block;font-size:20px}.sum span{font-size:14px;color:var(--mut)}
+.out .t b{background:var(--y);color:#101418;padding:2px 8px;border-radius:4px}
+.warn{border-left:4px solid var(--ink);padding:4px 0 4px 14px;margin-top:14px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+footer{padding:24px max(5vw,16px) 40px;border-top:1px solid var(--line)}
+@media(max-width:860px){.hero,.two,.calc{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.steps div:nth-child(2){border-right:0}.steps div:nth-child(-n+2){border-bottom:1px solid var(--line)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bars div{grid-template-columns:minmax(0,1fr) auto}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}/* */.bars i{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band" style="border-top:0">
+ <div class="in">
+  <div class="hero">
+   <div>
+    <p class="note">Situs v5 · keadaan 16 Desember 2026 · kode di <code>shared/price-calc.js</code>, <code>v5/js/app.js</code>, <code>v5/js/pay.js</code></p>
+    <h1>Harga yang dibayar pembeli hari ini masih harga katalog statis</h1>
+    <p class="lead">Master Price (<code>price1</code> dari HIG) dan Price Calculator sudah terpasang tetapi <b>mati</b>. Saat dinyalakan, hanya harga yang terbukti benar yang mengikuti <code>price1</code>. Tambahan Customize tetap ditambahkan di atasnya, dan harga yang masih diragukan tetap terkunci di angka katalog.</p>
+   </div>
+   <div class="key"><b>351 / 1.774</b><span>harga katalog yang langsung mengikuti <code>price1</code> saat Master Price dinyalakan. 443 turunan mengikuti harga dasarnya, 822 tetap di angka katalog.</span></div>
+  </div>
+  <div class="figs">
+   <div><b>0</b><span>harga berubah bila dinyalakan dengan price1 hari ini</span></div>
+   <div><b>42</b><span>varian opsi dengan tambahan terpisah</span></div>
+   <div><b>443</b><span>varian turunan aktif (Elite, Seperti foto)</span></div>
+   <div><b>193</b><span>harga asli dikunci menunggu perbaikan data</span></div>
+  </div>
+  <figure>
+   <div class="scroll">
+   <svg class="flow" viewBox="0 0 1000 250" role="img" aria-label="Alur harga: katalog atau price1 masuk ke Price Calculator, lalu varian dan opsi, tas, checkout, dan pesanan">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-family="Manrope,sans-serif" font-size="13" fill="currentColor">
+     <rect x="10" y="30" width="150" height="62" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+     <text x="85" y="57" text-anchor="middle" font-weight="800">Katalog</text><text x="85" y="76" text-anchor="middle">price (cadangan)</text>
+     <rect x="10" y="150" width="150" height="62" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/>
+     <text x="85" y="177" text-anchor="middle" font-weight="800" opacity=".7">Master HIG</text><text x="85" y="196" text-anchor="middle" opacity=".7">price1 · mati</text>
+     <line x1="160" y1="61" x2="222" y2="110" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+     <line x1="160" y1="181" x2="222" y2="135" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6" marker-end="url(#ar)"/>
+     <rect x="226" y="88" width="160" height="70" rx="6" fill="#ffd84a" stroke="#101418" stroke-width="2"/>
+     <text x="306" y="116" text-anchor="middle" font-weight="800" fill="#101418">Price Calculator</text><text x="306" y="136" text-anchor="middle" fill="#101418">lock · priceFrom · +add</text>
+     <line x1="386" y1="123" x2="420" y2="123" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+     <rect x="424" y="88" width="150" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+     <text x="499" y="116" text-anchor="middle" font-weight="800">Varian &amp; opsi</text><text x="499" y="136" text-anchor="middle">ukuran · kit · CUBIX</text>
+     <line x1="574" y1="123" x2="608" y2="123" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+     <rect x="612" y="88" width="110" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+     <text x="667" y="116" text-anchor="middle" font-weight="800">Tas</text><text x="667" y="136" text-anchor="middle">× jumlah</text>
+     <line x1="722" y1="123" x2="756" y2="123" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+     <rect x="760" y="88" width="120" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+     <text x="820" y="116" text-anchor="middle" font-weight="800">Checkout</text><text x="820" y="136" text-anchor="middle">− promo + ongkir</text>
+     <line x1="880" y1="123" x2="914" y2="123" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+     <text x="918" y="117" font-weight="800">/api/order</text><text x="918" y="136">total dari</text><text x="918" y="152">browser</text>
+     <text x="306" y="190" text-anchor="middle" font-size="12" opacity=".75">salah / gagal → kembali ke price</text>
+     <text x="499" y="190" text-anchor="middle" font-size="12" opacity=".75">dihitung ulang tiap tampil</text>
+     <text x="667" y="190" text-anchor="middle" font-size="12" opacity=".75">tanpa snapshot harga</text>
+    </g>
+   </svg>
+   </div>
+   <figcaption>Hari ini garis putus-putus tidak aktif: Price Calculator memakai <code>price</code> dari katalog. Setiap harga dihitung ulang setiap kali ditampilkan, di tas, dan di checkout. Tas tidak menyimpan harga, hanya pilihan varian.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<nav class="scroll" aria-label="Bagian">
+ <a href="#urutan">Urutan</a><a href="#sumber">Sumber harga</a><a href="#rumus">Rumus varian</a><a href="#produk">Per produk</a><a href="#kalkulator">Kalkulator</a><a href="#terkunci">Terkunci</a><a href="#checkout">Checkout</a><a href="#status">Status</a>
+</nav>
+
+<section class="band" id="urutan">
+ <div class="in">
+  <h2>Satu baris tas melewati empat langkah</h2>
+  <p class="mut">Fungsi <code>cur()</code> lalu <code>line()</code> di <code>app.js</code>, dan <code>coCalc()</code> untuk total.</p>
+  <div class="steps">
+   <div><b>Langkah 1</b><h3>Harga dasar</h3><p>Harga sub-varian (mis. warna) bila ada, lalu harga varian, lalu harga produk. Harga coret <code>was</code> hanya tampil bila lebih tinggi.</p></div>
+   <div><b>Langkah 2</b><h3>Penyesuaian</h3><p>Sesuaikan ukuran, kit VAZRA, atau konfigurasi CUBIX menghitung ulang harga dari harga dasar.</p></div>
+   <div><b>Langkah 3</b><h3>× jumlah</h3><p>Total baris = harga × jumlah. Semua baris dijumlah menjadi subtotal.</p></div>
+   <div><b>Langkah 4</b><h3>Checkout</h3><p>Subtotal − promo + ongkir zona + rakit &amp; pasang (bila dipilih) = total.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="sumber">
+ <div class="in two">
+  <div>
+   <h2>Price Calculator memeriksa empat aturan berurutan</h2>
+   <p class="mut">Setiap varian di katalog punya <code>price</code> sebagai cadangan yang sah. Tiga field baru menjelaskan asal angkanya.</p>
+   <div class="rule"><i>1</i><div><h3><code>priceLock: true</code></h3><p>Harga tetap <code>price</code> katalog. Tidak pernah ditimpa master.</p></div></div>
+   <div class="rule"><i>2</i><div><h3><code>priceFrom</code></h3><p>Varian turunan: harga final varian dasarnya + <code>priceAdd</code>. Contoh: Elite = varian kain dasar + tambahan Elite.</p></div></div>
+   <div class="rule"><i>3</i><div><h3><code>higprodukID</code> + master valid</h3><p><code>price1</code> + jumlah <code>priceAdd</code>. Contoh: Faux leather KYRIOS = price1 #69 + Rp690.000.</p></div></div>
+   <div class="rule"><i>4</i><div><h3>Selain itu</h3><p><code>price</code> katalog.</p></div></div>
+  </div>
+  <div>
+   <h2>Pengaman: kalau ragu, pakai harga katalog</h2>
+   <p class="mut">Hasil hitungan dibuang, dan harga kembali ke <code>price</code>, bila:</p>
+   <table>
+    <tbody>
+     <tr><td>Master gagal dimuat atau ID tidak ada</td></tr>
+     <tr><td>Referensi <code>priceFrom</code> rusak, melingkar, atau ganda</td></tr>
+     <tr><td><code>price</code> katalog ≠ harga dasar + tambahan (data tidak konsisten)</td></tr>
+     <tr><td>Hasil ≤ 0</td></tr>
+     <tr><td>Perubahan lebih dari 50% dari harga katalog</td></tr>
+    </tbody>
+   </table>
+   <p class="warn">Saat kembali ke cadangan, <code>priceAdd</code> tidak ditambahkan lagi karena sudah termasuk di <code>price</code>. Jadi tidak ada hitung ganda. Harga coret <code>was</code> tidak pernah diubah kalkulator.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="rumus">
+ <div class="in">
+  <h2>Rumus tiap jenis varian</h2>
+  <div class="two">
+   <div>
+    <h3>Elite: varian dasar + tambahan per jumlah dudukan</h3>
+    <p class="mut">Dari <code>tools/curate.js</code>. Fabric (FB) dari varian kain dasar, Faux leather (FX) dari varian faux leather dasar.</p>
+    <div class="scroll"><table>
+     <thead><tr><th>Dudukan</th><th class="n">Elite Fabric</th><th class="n">Elite Faux leather</th></tr></thead>
+     <tbody>
+      <tr><td>1 seater</td><td class="n">+Rp100.000</td><td class="n">+Rp150.000</td></tr>
+      <tr><td>2 seater</td><td class="n">+Rp180.000</td><td class="n">+Rp250.000</td></tr>
+      <tr><td>3 seater</td><td class="n">+Rp250.000</td><td class="n">+Rp325.000</td></tr>
+      <tr><td>Set / besar</td><td class="n">+Rp430.000</td><td class="n">+Rp430.000</td></tr>
+      <tr><td>CANIS (tetap)</td><td class="n">+Rp340.000</td><td class="n">—</td></tr>
+      <tr><td>EORDE sofa bed</td><td class="n">+Rp0</td><td class="n">—</td></tr>
+     </tbody>
+    </table></div>
+    <p class="note">"Seperti foto" = harga varian dasar tanpa tambahan.</p>
+   </div>
+   <div>
+    <h3>Opsi yang terbukti dipisah (<code>priceAdd</code>)</h3>
+    <p class="mut">Hanya 8 opsi dengan bukti data: varian dasar = price1, dan varian opsi = price1 + tambahan.</p>
+    <table class="stack">
+     <thead><tr><th>Produk</th><th>Opsi</th><th class="n">ID dasar</th><th class="n">Tambahan</th></tr></thead>
+     <tbody id="opts"></tbody>
+    </table>
+   </div>
+  </div>
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Sesuaikan ukuran</h3>
+    <p>Harga final × (lebar baru ÷ lebar asli) × (dalam baru ÷ dalam asli) × faktor finishing logam, ditambah selisih tambahan finishing, lalu dibulatkan ke Rp100. Contoh: Faux leather KYRIOS Rp4.668.000, lebar ×1,08 → Rp5.041.400.</p>
+    <h3>Kit VAZRA</h3>
+    <p>Harga rel + jumlah PWS EU × harga EU + jumlah PWS USB × harga USB. Contoh: PW 100 cm + 2 EU + 1 USB = Rp2.460.000.</p>
+   </div>
+   <div>
+    <h3>Konfigurasi CUBIX</h3>
+    <p>Modul dihitung dalam paket lebih dulu (mis. paket 3 seater AC-AL-AC), lalu sisa modul dihitung per unit. Contoh: 2 AC + 1 AL = harga paket 3 seater Rp3.192.000. Semua harga CUBIX terkunci karena belum dipetakan ke HIG.</p>
+    <h3>Customize Studio</h3>
+    <p>Terpisah dari kalkulator ini. Harga berasal dari <code>pricing.json</code> dan hanya berupa estimasi penawaran. Rancangan custom tidak dibayar di situs, tetapi diproses lewat Minta penawaran.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="produk">
+ <div class="in">
+  <h2>Tambahan custom per produk</h2>
+  <p>Nominal di bawah adalah <b>tambahan di atas harga varian dasarnya</b>, sama di semua warna. Contoh: KYRIOS Elite Fabric = harga Fabric + Rp250.000. Yang berlabel <span class="tag lk">tetap harga katalog</span> nominalnya sudah benar, tetapi tidak akan mengikuti price1 karena harga dasarnya masih dikunci. Yang berlabel <span class="tag rv">belum diverifikasi</span> adalah selisih harga di katalog yang belum terbukti sebagai tambahan custom.</p>
+  <div class="sum" id="sum"></div>
+  <div class="bar2">
+   <label for="cq">Cari produk<input type="search" id="cq" placeholder="mis. KYRIOS, sofa, bed" autocomplete="off"></label>
+   <div class="tog" role="group" aria-label="Tampilkan"><button type="button" data-f="add" aria-pressed="true">Ada tambahan</button><button type="button" data-f="rv" aria-pressed="false">Belum diverifikasi</button><button type="button" data-f="all" aria-pressed="false">Semua</button></div>
+   <button type="button" class="cp" id="cc">Salin daftar</button>
+  </div>
+  <p class="note" id="cn"></p>
+  <table class="stack lst">
+   <thead><tr><th>Produk</th><th class="n">Harga dasar</th><th>Tambahan custom</th><th>Catatan</th></tr></thead>
+   <tbody id="ct"></tbody>
+  </table>
+  <p class="note">Harga dasar = harga yang tampil di daftar koleksi (varian bawaan). Sumber: field <code>priceAdd</code> / <code>priceFrom</code> di <code>data/products.json</code> dan alasan kunci di <code>docs/master-price/data/komponen-terapan.json</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="kalkulator">
+ <div class="in">
+  <h2>Coba hitung satu baris</h2>
+  <p class="mut">Memakai angka katalog asli. Pergeseran price1 hanya simulasi untuk melihat siapa yang ikut berubah. Kedalaman dan finishing tidak disimulasikan.</p>
+  <div class="calc">
+   <div class="ctl">
+    <label for="ex">Varian<select id="ex"></select></label>
+    <div><span style="font-size:14px;font-weight:700">Master Price</span>
+     <div class="tog" role="group" aria-label="Master Price"><button type="button" id="mOff" aria-pressed="true">Mati (hari ini)</button><button type="button" id="mOn" aria-pressed="false">Nyala</button></div></div>
+    <label for="pct">Simulasi price1 berubah: <span id="pctV">0%</span><input type="range" id="pct" min="-20" max="20" step="1" value="0" disabled></label>
+    <label for="w">Sesuaikan lebar: <span id="wV">100%</span><input type="range" id="w" min="90" max="120" step="1" value="100"></label>
+    <label for="q">Jumlah<input type="number" id="q" min="1" max="99" value="1" inputmode="numeric"></label>
+    <label for="z">Zona kirim<select id="z"></select></label>
+    <label class="chk"><input type="checkbox" id="ins"> Rakit &amp; pasang di lokasi (+Rp250.000)</label>
+   </div>
+   <div class="out" id="out" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="terkunci">
+ <div class="in two">
+  <div>
+   <h2>193 harga asli dikunci di angka katalog</h2>
+   <p class="mut">Harga ini tidak diubah sampai datanya diperbaiki dan disetujui. Termasuk 50 harga yang selisihnya pola ×1,15. Selisih itu tidak dianggap tambahan Customize.</p>
+   <div class="bars" id="lockBars"></div>
+   <p class="note">Ada juga 714 varian turunan yang ikut terkunci karena harga dasarnya terkunci. Rumusnya tetap dicatat. Contoh: EORDE, CANIS, CAMEO, AZEDRA, BARIONE, CUBIX.</p>
+  </div>
+  <div>
+   <h2>Contoh struktur data</h2>
+<pre><code>{ "key": "Faux-BLACK", "group": "Faux leather",
+  "price": 4668000, "was": 8947000, "higprodukID": 69,
+  "priceAdd": [{ "k": "material.fauxleather", "add": 690000 }] }
+
+{ "key": "EliteFX-EL01", "auto": "elite",
+  "price": 4993000, "priceFrom": ["Faux-BLACK"],
+  "priceAdd": [{ "k": "elite.fx.3", "add": 325000 }] }
+
+{ "key": "5 Seater Tanpa Mesin", "price": 24800000,
+  "higprodukID": 707, "priceLock": true }</code></pre>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="checkout">
+ <div class="in two">
+  <div>
+   <h2>Ongkir naik menurut jarak dari Jabodetabek</h2>
+   <p class="mut">Dari <code>v5/js/pay.js</code>, satu biaya per pesanan.</p>
+   <div class="bars" id="zoneBars"></div>
+  </div>
+  <div>
+   <h2>Potongan dan biaya lain</h2>
+   <table class="stack">
+    <thead><tr><th>Komponen</th><th>Aturan</th></tr></thead>
+    <tbody>
+     <tr><td>Rakit &amp; pasang</td><td>+Rp250.000 per pesanan bila dipilih</td></tr>
+     <tr><td>Promo</td><td>Hanya untuk barang berharga normal. Harga penawaran khusus tidak dipotong lagi.</td></tr>
+     <tr><td>Kode contoh</td><td><code>XIONCO10</code>: 10%, maks. Rp1,5 jt · <code>WELCOME500</code>: −Rp500 rb, min. belanja Rp5 jt</td></tr>
+     <tr><td>Penawaran khusus</td><td>Harga dari kode penawaran, tidak dihitung ulang dari katalog</td></tr>
+    </tbody>
+   </table>
+   <p class="note">Kode promo di <code>pay.js</code> ditandai sebagai contoh. Versi live seharusnya divalidasi server atau gateway.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="status">
+ <div class="in two">
+  <div>
+   <h2>Status dan yang masih terbuka</h2>
+   <div class="rule"><i>✓</i><div><h3>Selesai</h3><p>Field <code>priceAdd</code>, <code>priceLock</code>, <code>priceFrom</code> di katalog. Price Calculator, validasi 0 perubahan, dan 64 test lulus. Bug tas kosong setelah reload sudah diperbaiki.</p></div></div>
+   <div class="rule"><i>—</i><div><h3>Belum aktif</h3><p><code>masterPrice</code> mati di <code>features.json</code>. Belum ada konfigurasi Cloudflare, dan belum di-commit.</p></div></div>
+  </div>
+  <div>
+   <h2>Risiko yang perlu diputuskan</h2>
+   <div class="rule"><i>!</i><div><h3><code>/api/order</code> menerima total dari browser</h3><p>Server belum menghitung ulang harga. Perlu tahap validasi backend sebelum harga dinamis dinyalakan.</p></div></div>
+   <div class="rule"><i>!</i><div><h3>Tas tanpa snapshot harga</h3><p>Bila price1 berubah, harga di tas pembeli ikut berubah saat dibuka lagi.</p></div></div>
+   <div class="rule"><i>!</i><div><h3>Impor ulang data</h3><p>Urutan wajib: <code>import-shop</code> → <code>curate</code> → <code>hig-map</code> → <code>hig-price-fields --write</code> → test.</p></div></div>
+  </div>
+ </div>
+</section>
+
+<footer><p class="note">Sumber: <code>shared/price-calc.js</code>, <code>tools/price-options.js</code>, <code>tools/curate.js</code>, <code>v5/js/app.js</code>, <code>v5/js/pay.js</code>, <code>docs/master-price/hasil-pemisahan.md</code>. Snapshot price1: 16 Desember 2026.</p></footer>
+
+<script type="application/json" id="cdata">[{"id":"kyrios","nm":"KYRIOS","t":"Sofa · 3 seater","c":"seats","p":3978000,"w":7625000,"add":[{"l":"Elite Fabric","a":250000,"b":["Fabric"],"n":10,"lock":0},{"l":"Elite Faux leather","a":325000,"b":["Faux leather"],"n":10,"lock":0},{"l":"Faux leather","a":690000,"b":["price1 #69"],"n":6,"lock":0}],"cand":[],"lk":{},"nv":32},{"id":"guise","nm":"GUISE Signature","t":"Sofa · 3 seater","c":"seats","p":4068000,"w":7797000,"add":[{"l":"Elite Fabric","a":250000,"b":["Fabric"],"n":10,"lock":0},{"l":"Elite Faux leather","a":325000,"b":["Faux leather"],"n":10,"lock":0},{"l":"Faux leather","a":450000,"b":["price1 #67"],"n":6,"lock":0}],"cand":[],"lk":{},"nv":32},{"id":"cameo","nm":"CAMEO","t":"Sofa Bed","c":"seats","p":4592000,"w":8802000,"add":[{"l":"Elite Fabric","a":250000,"b":["Fabric"],"n":10,"lock":10}],"cand":[{"l":"Fabric · Pet Friendly","d":1108000,"r":"Fabric · Black","x":""}],"lk":{"perlu dicek":2},"nv":14},{"id":"astral","nm":"ASTRAL","t":"1 Seater","c":"seats","p":2200000,"w":4217000,"add":[{"l":"Elite Fabric","a":100000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"orycto","nm":"ORYCTO","t":"Sofa · 3 seater","c":"seats","p":3481000,"w":7673000,"add":[],"cand":[],"lk":{},"nv":6},{"id":"canis","nm":"CANIS","t":"Grand Zen Luxury Sofa","c":"seats","p":7150000,"w":13705000,"add":[{"l":"Elite Fabric","a":340000,"b":["Fabric"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":4},"nv":14},{"id":"eorde","nm":"EORDE Sectional","t":"Sofa · 5 seater · 2 electrical","c":"seats","p":24800000,"w":41334000,"add":[{"l":"Elite Fabric","a":430000,"b":["5 Seater Tanpa Mesin","5 Seater 1 Mesin","5 Seater 2 Mesin","6 Seater Tanpa Mesin","6 Seater 1 Mesin","6 Seater 2 Mesin","7 Seater Type A Tanpa Mesin","7 Seater Type A 1 Mesin","7 Seater Type A 2 Mesin","7 Seater Type B Tanpa Mesin","7 Seater Type B 1 Mesin","7 Seater Type B 2 Mesin","7 Seater Type C Tanpa Mesin","7 Seater Type C 1 Mesin","7 Seater Type C 2 Mesin","7 Seater Type D Tanpa Mesin","7 Seater Type D 1 Mesin","7 Seater Type D 2 Mesin","8 Seater Tanpa Mesin","8 Seater 1 Mesin","8 Seater 2 Mesin","9 Seater Tanpa Mesin","9 Seater 1 Mesin","9 Seater 2 Mesin"],"n":240,"lock":240}],"cand":[],"lk":{"perlu dicek":24},"nv":24},{"id":"nora","nm":"NORA","t":"Dining chair","c":"seats","p":957000,"w":1835000,"add":[],"cand":[],"lk":{"ID HIG salah":1},"nv":0},{"id":"geom","nm":"GEOM","t":"Dining table","c":"tables","p":1850000,"w":3546000,"add":[],"cand":[],"lk":{"perlu dicek":3},"nv":3},{"id":"verk","nm":"VERK","t":"Integrated desk","c":"tables","p":2574000,"w":4934000,"add":[],"cand":[],"lk":{},"nv":2},{"id":"hout","nm":"HOUT","t":"Scandustrial coffee table","c":"tables","p":1420000,"w":2722000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"trapezo","nm":"TRAPEZO","t":"Collaborative desk","c":"tables","p":1230000,"w":1722000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"cubixct","nm":"CUBIX COFFEE TABLE","t":"Coffee table · kaca","c":"tables","p":1120000,"w":1955000,"add":[],"cand":[],"lk":{"perlu dicek":1,"ID HIG salah":1},"nv":2},{"id":"arze","nm":"ARZE","t":"Personal workstation","c":"tables","p":1269000,"w":2433000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"l7","nm":"L7","t":"Personal workstation","c":"tables","p":1110000,"w":2128000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"recta","nm":"RECTA","t":"Coffee table","c":"tables","p":915000,"w":1754000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"pluq","nm":"PLUQ","t":"Coffee table","c":"tables","p":820000,"w":1572000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"hexter","nm":"HEXTER","t":"Modular side table","c":"tables","p":635000,"w":1218000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"somno","nm":"SOMNO","t":"Platform bed","c":"bedframe","p":2040000,"w":3910000,"add":[],"cand":[{"l":"Fabric · Ivory","d":18200000,"r":"Fabric · Mid Grey","x":"salah ketik"},{"l":"Faux leather","d":110000,"r":"Fabric"}],"lk":{"salah ketik":2},"nv":6},{"id":"poel","nm":"POEL","t":"Platform bed · divan","c":"bedframe","p":1800000,"w":3450000,"add":[],"cand":[],"lk":{},"nv":5},{"id":"ashara","nm":"ASHARA 34","t":"Adjustable bed · electrical","c":"bedframe","p":24999200,"w":47916000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"syme","nm":"SYME","t":"Wardrobe","c":"cabinet","p":9922500,"w":13891500,"add":[],"cand":[],"lk":{"perlu dicek":2},"nv":2},{"id":"qaztac","nm":"QAZTAC","t":"Industrial nightstand","c":"cabinet","p":1250000,"w":2396000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"lucid","nm":"LUCID","t":"Open shelf","c":"cabinet","p":1150000,"w":2205000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether","nm":"AETHER CLOUD","t":"K60 · Wall light","c":"lighting","p":354000,"w":590000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"uruz","nm":"URUZ II","t":"Steel towel rack","c":"decor","p":550000,"w":1055000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"kyoukai","nm":"KYOUKAI","t":"Wall slat panel","c":"decor","p":43000,"w":83000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"vazra","nm":"VAZRA","t":"Power switch & outlet","c":"smart","p":23000,"w":25300,"add":[],"cand":[],"lk":{},"nv":4},{"id":"vazratrack","nm":"VAZRA Power Track","t":"Socket track","c":"smart","p":1500000,"w":2500000,"add":[],"cand":[],"lk":{},"nv":4},{"id":"lophus-bar-stool","nm":"LOPHUS","t":"Bar Stool","c":"seats","p":990000,"w":1898000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"uruz-sofa-bed","nm":"URUZ SOFA BED","t":"Sofa Bed","c":"seats","p":5259000,"w":8765000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"azedra","nm":"AZEDRA","t":"Sofa","c":"seats","p":7900000,"w":10834000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":1},"nv":17},{"id":"barione-1-seater","nm":"BARIONE","t":"1 Seater","c":"seats","p":2520000,"w":4830000,"add":[{"l":"Elite Fabric","a":100000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":1},"nv":17},{"id":"sf2s-x58","nm":"SF2S X58","t":"Sofa","c":"seats","p":11520000,"w":19200000,"add":[{"l":"Elite Fabric","a":180000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"cubix-series-ottoman-kayu-terang","nm":"CUBIX OT","t":"Ottoman","c":"seats","p":892500,"w":1711000,"add":[],"cand":[],"lk":{"belum terhubung HIG":14},"nv":2},{"id":"barione-3-seater","nm":"BARIONE","t":"3 Seater","c":"seats","p":3874500,"w":7427000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":1},"nv":17},{"id":"astral-3-seater","nm":"ASTRAL","t":"3 Seater","c":"seats","p":3363000,"w":6446000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"sf3s-024","nm":"SF3S 024","t":"Sofa","c":"seats","p":3880000,"w":6467000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"cubix-series-3-seaters-ac-al-ac-kayu-terang","nm":"CUBIX 3 SEATER","t":"Sofa · AC-AL-AC","c":"seats","p":3192000,"w":6118000,"add":[{"l":"Elite Fabric","a":250000,"b":["Terang · Black","Gelap · Black"],"n":20,"lock":20}],"cand":[],"lk":{"belum terhubung HIG":14},"nv":2},{"id":"sf3s-101-3-seater","nm":"SF3S 101","t":"3 Seater","c":"seats","p":8850000,"w":14750000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"sf3s-142","nm":"SF3S 142","t":"Sofa","c":"seats","p":5260000,"w":8767000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"harga tertukar":1},"nv":17},{"id":"sf3s-048","nm":"SF3S 048","t":"Sofa","c":"seats","p":4680000,"w":7800000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"sf3s-124","nm":"SF3S 124","t":"Sofa","c":"seats","p":7880000,"w":13134000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"capra-deluxe-2s","nm":"CAPRA DELUXE 2S","t":"Sofa · 2 seat","c":"seats","p":4364000,"w":8363000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"tesse-kursi-puff-ottoman","nm":"TESSE","t":"Kursi Puff Ottoman","c":"seats","p":520650,"w":998000,"add":[{"l":"Packing luar 3 layer","a":30000,"b":["price1 #133"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":10},{"id":"sf3s-042","nm":"SF3S 042","t":"Sofa","c":"seats","p":4370000,"w":7284000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"guise-ottoman","nm":"GUISE","t":"Ottoman","c":"seats","p":1416000,"w":2714000,"add":[],"cand":[{"l":"Faux leather","d":250000,"r":"Fabric"}],"lk":{"perlu dicek":12},"nv":12},{"id":"sf3s-027","nm":"SF3S 027","t":"Sofa","c":"seats","p":3860000,"w":6434000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"aieru-wood-dining-stool","nm":"AIERU","t":"Wood Dining Stool","c":"seats","p":468000,"w":780000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"sf3s-074","nm":"SF3S 074","t":"Sofa","c":"seats","p":4600000,"w":7667000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":1},"nv":17},{"id":"guise-storage-bench","nm":"GUISE","t":"Storage Bench","c":"seats","p":2400000,"w":4600000,"add":[],"cand":[{"l":"Faux leather","d":150000,"r":"Fabric"}],"lk":{"perlu dicek":12},"nv":12},{"id":"lophus-dining-chair","nm":"LOPHUS","t":"Dining Chair","c":"seats","p":770000,"w":1476000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"sf2s-084","nm":"SF2S 084","t":"Sofa","c":"seats","p":3920000,"w":6534000,"add":[{"l":"Elite Fabric","a":180000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"astral-2-seater","nm":"ASTRAL","t":"2 Seater","c":"seats","p":2501940,"w":4796000,"add":[{"l":"Elite Fabric","a":180000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"oxima-side-chair","nm":"OXIMA","t":"Side Chair","c":"seats","p":2650000,"w":4417000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"sf3s-x74","nm":"SF3S X74","t":"Sofa","c":"seats","p":9084000,"w":15140000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"rhombio-puff-ottoman","nm":"RHOMBIO","t":"Puff Ottoman","c":"seats","p":2250000,"w":4313000,"add":[],"cand":[],"lk":{},"nv":4},{"id":"sf3s-x07","nm":"SF3S X07","t":"Sofa","c":"seats","p":8420000,"w":10700000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"perlu dicek":1},"nv":17},{"id":"stax-minimalis-stackable-chair","nm":"STAX MINIMALIS STACKABLE CHAIR","t":"Chair","c":"seats","p":800000,"w":1334000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":2},{"id":"kyrios-1-seater","nm":"KYRIOS","t":"1 Seater","c":"seats","p":2749500,"w":5270000,"add":[{"l":"Elite Fabric","a":100000,"b":["Fabric"],"n":10,"lock":0},{"l":"Elite Faux leather","a":150000,"b":["Faux leather"],"n":10,"lock":0},{"l":"Faux leather","a":200000,"b":["price1 #68"],"n":6,"lock":0}],"cand":[],"lk":{},"nv":32},{"id":"guise-2-seater","nm":"GUISE","t":"2 Seater","c":"seats","p":2950000,"w":5655000,"add":[{"l":"Elite Fabric","a":180000,"b":["Fabric"],"n":10,"lock":0},{"l":"Elite Faux leather","a":250000,"b":["Faux leather"],"n":10,"lock":0},{"l":"Faux leather","a":300000,"b":["price1 #66"],"n":6,"lock":0}],"cand":[],"lk":{},"nv":32},{"id":"guise-1-seater","nm":"GUISE","t":"1 Seater","c":"seats","p":2714000,"w":5202000,"add":[{"l":"Elite Fabric","a":100000,"b":["Fabric"],"n":10,"lock":0},{"l":"Elite Faux leather","a":150000,"b":["Faux leather"],"n":10,"lock":0},{"l":"Faux leather","a":250000,"b":["price1 #65"],"n":6,"lock":0}],"cand":[],"lk":{},"nv":32},{"id":"sf2s-158","nm":"SF2S 158","t":"Sofa","c":"seats","p":3980000,"w":6634000,"add":[{"l":"Elite Fabric","a":180000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"sf3s-x27","nm":"SF3S X27","t":"Sofa","c":"seats","p":5630000,"w":9384000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"capra-signature-1s","nm":"CAPRA SIGNATURE 1S","t":"Sofa · 1 seat","c":"seats","p":2808000,"w":5382000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"sf3s-101-1-seater","nm":"SF3S 101","t":"1 Seater","c":"seats","p":2950000,"w":4917000,"add":[{"l":"Elite Fabric","a":100000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"cubix-series-2-seater-ac-ac-kayu-terang","nm":"CUBIX 2 SEATER","t":"Sofa · AC-AC","c":"seats","p":2194500,"w":4207000,"add":[{"l":"Elite Fabric","a":180000,"b":["Terang · Black","Gelap · Black"],"n":20,"lock":20}],"cand":[],"lk":{"belum terhubung HIG":14},"nv":2},{"id":"guise-sofa-set-l-3-2","nm":"GUISE","t":"Sofa Set L 3+2","c":"seats","p":7018000,"w":13452000,"add":[{"l":"Elite Fabric","a":430000,"b":["Fabric"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":13},{"id":"eorde-sofa-bed-futon-sleeper-minimalis","nm":"EORDE","t":"Sofa Bed / Futon Sleeper Minimalis","c":"seats","p":2995000,"w":5741000,"add":[{"l":"Elite Fabric","a":0,"b":["Fabric"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":12},{"id":"delune-series-sw04","nm":"DELUNE SERIES","t":"SW04","c":"seats","p":4294000,"w":5367500,"add":[],"cand":[],"lk":{},"nv":0},{"id":"capra-signature-3s","nm":"CAPRA SIGNATURE 3S","t":"Sofa · 3 seat","c":"seats","p":4248000,"w":8142000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"cubix-series-1-seater-al-kayu-terang","nm":"CUBIX AL","t":"Armless · 1 seat","c":"seats","p":997500,"w":1912000,"add":[{"l":"Elite Fabric","a":100000,"b":["Terang · Black","Gelap · Black"],"n":20,"lock":20}],"cand":[],"lk":{"belum terhubung HIG":14},"nv":2},{"id":"nora-bar-stool","nm":"NORA","t":"Bar Stool","c":"seats","p":925000,"w":1773000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"guise-side-chair","nm":"GUISE SIDE CHAIR","t":"Chair","c":"seats","p":1659000,"w":2765000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"upslope-side-chair","nm":"UPSLOPE SIDE CHAIR","t":"Chair","c":"seats","p":2197000,"w":3662000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"cubix-series-1-seater-ac-kayu-terang","nm":"CUBIX AC","t":"Armchair · 1 seat","c":"seats","p":1102500,"w":2114000,"add":[{"l":"Elite Fabric","a":100000,"b":["Terang · Black","Gelap · Black"],"n":20,"lock":20}],"cand":[],"lk":{"belum terhubung HIG":14},"nv":2},{"id":"sf3s-x42","nm":"SF3S X42","t":"Sofa","c":"seats","p":7192000,"w":11987000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"astral-ottoman","nm":"ASTRAL","t":"Ottoman","c":"seats","p":1100000,"w":2109000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"capra-deluxe-3s","nm":"CAPRA DELUXE 3S","t":"Sofa · 3 seat","c":"seats","p":5244000,"w":10051000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"delune-series-sw14","nm":"DELUNE SERIES","t":"SW14","c":"seats","p":3614000,"w":3955000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"sf3s-174","nm":"SF3S 174","t":"Sofa","c":"seats","p":4860000,"w":8100000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":10}],"cand":[],"lk":{"harga tertukar":1},"nv":17},{"id":"sf3s-101-2-seater","nm":"SF3S 101","t":"2 Seater","c":"seats","p":5900000,"w":9834001,"add":[{"l":"Elite Fabric","a":180000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"nora-bludot","nm":"NORA BLUDOT","t":"Chair","c":"seats","p":1152000,"w":1920000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"sf3s-x24","nm":"SF3S X24","t":"Sofa","c":"seats","p":6280000,"w":10467000,"add":[{"l":"Elite Fabric","a":250000,"b":["harga produk"],"n":10,"lock":0}],"cand":[],"lk":{},"nv":17},{"id":"recta-st62022","nm":"RECTA ST62022","t":"Table","c":"tables","p":675000,"w":1125000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"cubix-series-meja-sudut-side","nm":"CUBIX SIDE TABLE","t":"Side table · kaca","c":"tables","p":780000,"w":1304000,"add":[],"cand":[],"lk":{"perlu dicek":2},"nv":2},{"id":"rouled-nested-coffee-table","nm":"ROULED","t":"Nested Coffee Table","c":"tables","p":1075000,"w":2061000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"vava-dining-table","nm":"VAVA","t":"Dining Table","c":"tables","p":11350000,"w":18971000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"halved-dining-table","nm":"HALVED","t":"Dining Table","c":"tables","p":7890000,"w":13150000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"recta-ct62021","nm":"RECTA CT62021","t":"Table","c":"tables","p":1450000,"w":2417000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"recta-st62020","nm":"RECTA ST62020","t":"Table","c":"tables","p":800000,"w":13340000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"eorde-coffee-table","nm":"EORDE","t":"Coffee Table","c":"tables","p":4899000,"w":9390000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"cruiseo-dining-table","nm":"CRUISEO","t":"Dining Table","c":"tables","p":19350000,"w":32250000,"add":[],"cand":[],"lk":{"ID HIG salah":1},"nv":0},{"id":"scandus-dining-table","nm":"SCANDUS","t":"Dining Table","c":"tables","p":2950000,"w":4917000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"ashara-54-nightstand","nm":"ASHARA 54","t":"Nightstand","c":"tables","p":6799200,"w":13032000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"ct62024-coffee-table","nm":"CT62024","t":"Coffee Table","c":"tables","p":2700000,"w":4500000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"nora-dining-table","nm":"NORA","t":"Dining Table","c":"tables","p":1759200,"w":3372000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"recta-st62019","nm":"RECTA ST62019","t":"Table","c":"tables","p":850000,"w":1417000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"uas-45-dining-table","nm":"UAS 45","t":"Dining Table","c":"tables","p":15670000,"w":26117000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"ietei-coffee-table","nm":"IETEI","t":"Coffee Table","c":"tables","p":1200000,"w":2300000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"hout-portable-coffee-table","nm":"HOUT","t":"Portable Coffee Table","c":"tables","p":750000,"w":1438000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"poel-platform-bed-no-headrest","nm":"POEL","t":"Platform Bed (No Headrest)","c":"bedframe","p":1700000,"w":2834000,"add":[],"cand":[],"lk":{},"nv":5},{"id":"shusio-w3-console-table","nm":"SHUSIO W3","t":"Console Table","c":"cabinet","p":5698000,"w":9497000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"recta-cb62018","nm":"RECTA CB62018","t":"Cabinet","c":"cabinet","p":3400000,"w":5667000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"recta-w-series-ct-62012-console-table-rak-cabinet-industrial-xionco","nm":"RECTA W SERIES","t":"CT- 62012 · Console Table / Rak Cabinet…","c":"cabinet","p":3698000,"w":7088000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"eorde-curio-tv-cabinet","nm":"EORDE","t":"Curio Tv Cabinet","c":"cabinet","p":5199000,"w":9965000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"poel-modular-wardrobe","nm":"POEL","t":"Modular Wardrobe","c":"cabinet","p":3400000,"w":6517000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"shusio-5-shoe-storage-bench-minimalis","nm":"SHUSIO 5","t":"Shoe Storage Bench Minimalis","c":"cabinet","p":4251000,"w":8148000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"poel-modular-cabinet","nm":"POEL","t":"Modular Cabinet","c":"cabinet","p":3000000,"w":5750000,"add":[],"cand":[],"lk":{},"nv":3},{"id":"aobo-cabinet-and-wardrobe","nm":"AOBO","t":"Cabinet & Wardrobe","c":"cabinet","p":921500,"w":950000,"add":[],"cand":[],"lk":{},"nv":5},{"id":"gliza-tv-cabinet-stand","nm":"GLIZA","t":"Tv Cabinet Stand","c":"cabinet","p":2976750,"w":5706000,"add":[{"l":"Packing kayu","a":300000,"b":["price1 #62"],"n":1,"lock":0}],"cand":[],"lk":{},"nv":2},{"id":"recta-w-series-sb-62011-sideboard-buffet-lemari-cabinet-industrial-xionco","nm":"RECTA W SERIES","t":"SB- 62011 · Sideboard Buffet / Lemari…","c":"cabinet","p":4628000,"w":8871000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-standing-side-floor-lamp","nm":"AETHER","t":"Standing Side Floor Lamp","c":"lighting","p":864000,"w":1440000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-series-sky-b83","nm":"AETHER SERIES","t":"Sky B83","c":"lighting","p":997680,"w":1663000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-terra-s88","nm":"VOID TERRA","t":"S88","c":"lighting","p":3439370,"w":5733000,"add":[],"cand":[],"lk":{},"nv":2},{"id":"void-sky-s7","nm":"VOID SKY","t":"S7","c":"lighting","p":473378,"w":789000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-cloud-sq2","nm":"AETHER CLOUD","t":"SQ2","c":"lighting","p":239803,"w":400000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-series-cloud-r7","nm":"AETHER SERIES","t":"Cloud R7","c":"lighting","p":1199000,"w":1998333,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":2},{"id":"aether-series-magnetic-track-light","nm":"AETHER SERIES","t":"Magnetic Track Light","c":"lighting","p":121661,"w":203000,"add":[],"cand":[],"lk":{},"nv":15},{"id":"aether-series-sky-z1","nm":"AETHER SERIES","t":"Sky Z1","c":"lighting","p":776880,"w":1946667,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-sky-s8","nm":"VOID SKY","t":"S8","c":"lighting","p":499234,"w":833000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-cloud-gk-100","nm":"VOID CLOUD","t":"Gk 100","c":"lighting","p":916530,"w":1528000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-sky-r150","nm":"AETHER SKY","t":"R150","c":"lighting","p":468800,"w":640000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-cloud-ae2","nm":"AETHER CLOUD","t":"AE2","c":"lighting","p":341695,"w":570000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-series-sky-b9","nm":"VOID SERIES","t":"Sky B9","c":"lighting","p":4448400,"w":7414000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-series-sky-b29","nm":"VOID SERIES","t":"Sky B29","c":"lighting","p":2679600,"w":4466000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-sky-s9","nm":"VOID SKY","t":"S9","c":"lighting","p":2634354,"w":4391000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-series-cloud-m1","nm":"AETHER SERIES","t":"Cloud M1","c":"lighting","p":818000,"w":1363333,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"void-series-sky-w21","nm":"VOID SERIES","t":"Sky W21","c":"lighting","p":646080,"w":1813333,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-cloud-bg7","nm":"VOID CLOUD","t":"BG7","c":"lighting","p":870123,"w":1451000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-cloud-ae8","nm":"AETHER CLOUD","t":"AE8","c":"lighting","p":342347,"w":571000,"add":[{"l":"Termasuk bohlam","a":30000,"b":["price1 #797"],"n":1,"lock":0}],"cand":[],"lk":{},"nv":2},{"id":"aether-sky-v3","nm":"AETHER SKY","t":"V3","c":"lighting","p":802764,"w":1337941,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-series-sky-b10","nm":"VOID SERIES","t":"Sky B10","c":"lighting","p":6480000,"w":10800000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-sky-vx1","nm":"VOID SKY VX1","t":"Lightings","c":"lighting","p":819000,"w":1365000,"add":[],"cand":[],"lk":{"ID HIG salah":1},"nv":0},{"id":"void-cloud-g8","nm":"VOID CLOUD","t":"G8","c":"lighting","p":1118008,"w":1864000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-cloud-b83","nm":"AETHER CLOUD","t":"B83","c":"lighting","p":426217,"w":711000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-terra-x3","nm":"AETHER TERRA","t":"X3","c":"lighting","p":1176254,"w":1961000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-cloud-sg1","nm":"VOID CLOUD","t":"SG1","c":"lighting","p":254303,"w":424000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-sky-vg1","nm":"VOID SKY","t":"VG1","c":"lighting","p":501344,"w":836000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"oz-floor-lamp-stand","nm":"OZ","t":"Floor Lamp Stand","c":"lighting","p":936000,"w":1794000,"add":[],"cand":[],"lk":{"perlu dicek":2},"nv":2},{"id":"void-cloud-cl03","nm":"VOID CLOUD","t":"CL03","c":"lighting","p":716065,"w":1194000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-series-cloud-rx7","nm":"AETHER SERIES","t":"Cloud RX7","c":"lighting","p":640800,"w":1068000,"add":[],"cand":[],"lk":{},"nv":1},{"id":"void-sky-v4","nm":"VOID SKY","t":"V4","c":"lighting","p":586180,"w":977000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-cloud-az8","nm":"VOID CLOUD","t":"AZ8","c":"lighting","p":666999,"w":1112000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-series-sky-b8","nm":"VOID SERIES","t":"Sky B8","c":"lighting","p":3880000,"w":4656000,"add":[],"cand":[],"lk":{},"nv":2},{"id":"void-cloud-g2","nm":"VOID CLOUD","t":"G2","c":"lighting","p":1050691,"w":1752000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"void-series-cloud-g1","nm":"VOID SERIES","t":"Cloud G1","c":"lighting","p":401600,"w":2066667,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-sky-v1-ceiling-lamp","nm":"AETHER SKY V1","t":"Ceiling Lamp","c":"lighting","p":635000,"w":870000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-sky-r100","nm":"AETHER SKY","t":"R100","c":"lighting","p":398680,"w":540000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"aether-cloud-k100","nm":"AETHER CLOUD","t":"K100 · Wall light","c":"lighting","p":516000,"w":860000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-series-sky-v2","nm":"AETHER SERIES","t":"Sky V2","c":"lighting","p":694560,"w":1366667,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-terra-x4","nm":"AETHER TERRA","t":"X4","c":"lighting","p":915319,"w":1526000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-cloud-q1","nm":"AETHER CLOUD","t":"Q1","c":"lighting","p":362397,"w":604000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"trash-bin-each","nm":"TRASH BIN","t":"Lifestyle","c":"decor","p":72000,"w":86400,"add":[],"cand":[],"lk":{},"nv":0},{"id":"clothes-hanger-each","nm":"CLOTHES HANGER","t":"Lifestyle","c":"decor","p":9900,"w":12000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"somno-bed-pillow","nm":"SOMNO BED PILLOW","t":"Accent","c":"decor","p":99000,"w":123750,"add":[],"cand":[],"lk":{"harga tertukar":2},"nv":3},{"id":"cubix-series-throw-pillow-b","nm":"CUBIX SERIES","t":"Throw Pillow (B)","c":"decor","p":108000,"w":207000,"add":[],"cand":[],"lk":{"perlu dicek":10},"nv":10},{"id":"powerbank-each","nm":"POWERBANK","t":"Lifestyle","c":"decor","p":291924,"w":820000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"ramen-bowl-each","nm":"RAMEN BOWL","t":"Lifestyle","c":"decor","p":53600,"w":75000,"add":[],"cand":[],"lk":{},"nv":2},{"id":"bed-pillow-each","nm":"BED PILLOW","t":"Lifestyle","c":"decor","p":129000,"w":179000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"bidet-spray-each","nm":"BIDET SPRAY","t":"Lifestyle","c":"decor","p":179000,"w":213600,"add":[],"cand":[],"lk":{},"nv":0},{"id":"botol-minum-pintar-each","nm":"BOTOL MINUM PINTAR","t":"Lifestyle","c":"decor","p":527000,"w":1350000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"plate-each","nm":"PLATE","t":"Lifestyle","c":"decor","p":36900,"w":45600,"add":[],"cand":[],"lk":{},"nv":0},{"id":"tissue-box-each","nm":"TISSUE BOX","t":"Lifestyle","c":"decor","p":49900,"w":64320,"add":[],"cand":[],"lk":{},"nv":0},{"id":"charger-each","nm":"CHARGER","t":"Lifestyle","c":"decor","p":306692,"w":395000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"capra-deluxe-1s","nm":"CAPRA DELUXE 1S","t":"Sofa · 1 seat","c":"seats","p":3524000,"w":6755000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"capra-signature-2s","nm":"CAPRA SIGNATURE 2S","t":"Sofa · 2 seat","c":"seats","p":3304000,"w":6333000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"folding-umbrella-each","nm":"FOLDING UMBRELLA","t":"Lifestyle","c":"decor","p":112000,"w":134400,"add":[],"cand":[],"lk":{},"nv":0},{"id":"storage-tray-each","nm":"STORAGE TRAY","t":"Lifestyle","c":"decor","p":9978,"w":11900,"add":[],"cand":[],"lk":{"perlu dicek":3},"nv":3},{"id":"drinking-glass-each","nm":"DRINKING GLASS","t":"Lifestyle","c":"decor","p":38400,"w":48000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"cubix-series-throw-pillow-set","nm":"CUBIX SERIES","t":"Throw Pillow Set","c":"decor","p":173000,"w":332000,"add":[],"cand":[],"lk":{"perlu dicek":10},"nv":10},{"id":"earphone-each","nm":"EARPHONE","t":"Lifestyle","c":"decor","p":44000,"w":46200,"add":[],"cand":[],"lk":{},"nv":0},{"id":"mieru-round-wall-mirror","nm":"MIERU","t":"Round Wall Mirror","c":"decor","p":689000,"w":1149000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"somno-bed-pillow-king-size","nm":"SOMNO BED PILLOW","t":"King Size","c":"decor","p":269000,"w":336250,"add":[],"cand":[],"lk":{},"nv":3},{"id":"vazra-rechargeable-usb-type-c-aaa-battery-baterai","nm":"VAZRA","t":"Rechargeable Usb Type C Aaa Battery / Baterai","c":"smart","p":132000,"w":147840,"add":[],"cand":[],"lk":{},"nv":2},{"id":"vazra-rechargeable-usb-type-c-aa-battery-baterai","nm":"VAZRA -RECHARGEABLE USB TYPE C AA BATTERY / BATERAI","t":"Smart","c":"smart","p":156000,"w":174720,"add":[],"cand":[],"lk":{},"nv":2},{"id":"capra-deluxe-ottoman","nm":"CAPRA DELUXE OTTOMAN","t":"Ottoman","c":"seats","p":2714000,"w":5202000,"add":[],"cand":[],"lk":{"belum terhubung HIG":1},"nv":0},{"id":"aether-k40","nm":"AETHER","t":"K40","c":"lighting","p":null,"w":0,"add":[],"cand":[],"lk":{},"nv":0},{"id":"aether-sky","nm":"AETHER SKY","t":"Pendant","c":"lighting","p":null,"w":0,"add":[],"cand":[],"lk":{},"nv":0},{"id":"acrylic-mirror-emerald-jade-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Emerald Jade · 122 x 244 cm","c":"decor","p":917700,"w":966000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"acrylic-mirror-inferno-red-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Inferno Red · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"acrylic-mirror-blessing-gold-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Blessing Gold · 122 x 244 cm","c":"decor","p":654400,"w":818000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":2},{"id":"acrylic-mirror-bronze-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Bronze · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"acrylic-mirror-ocean-blue-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Ocean Blue · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"acrylic-mirror-silver-122-x-244-cm-thickness-1-or-2-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Silver · 122 x 244 cm","c":"decor","p":559512,"w":818000,"add":[],"cand":[],"lk":{"perlu dicek":2},"nv":2},{"id":"acrylic-mirror-rose-gold-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Rose Gold · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{},"nv":0},{"id":"acrylic-mirror-black-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Black · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{"perlu dicek":1},"nv":0},{"id":"acrylic-mirror-natural-brown-122-x-244-cm-thickness-1-mm-akrilik-cermin","nm":"ACRYLIC MIRROR","t":"Natural Brown · 122 x 244 cm","c":"decor","p":772800,"w":966000,"add":[],"cand":[],"lk":{},"nv":0}]</script>
+<script>
+{
+const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const OPTS = [
+ ['KYRIOS 3 seater','Faux leather',69,690000],['KYRIOS 1 seater','Faux leather',68,200000],
+ ['GUISE 3 seater','Faux leather',67,450000],['GUISE 2 seater','Faux leather',66,300000],['GUISE 1 seater','Faux leather',65,250000],
+ ['TESSE','Luar 3 Layer',133,30000],['GLIZA TV cabinet','Packing Kayu',62,300000],['AETHER Cloud AE8','Bulb included',797,30000]
+];
+document.getElementById('opts').innerHTML = OPTS.map(o => `<tr><td>${esc(o[0])}</td><td>${esc(o[1])}</td><td class="n">#${o[2]}</td><td class="n">+${rp(o[3])}</td></tr>`).join('');
+
+const bars = (id, rows, max, cls) => { document.getElementById(id).innerHTML = rows.map(r => `<div><span>${esc(r[0])}</span><i class="${r[2] ? 'o' : ''}" style="width:${Math.max(2, r[1] / max * 100)}%"></i><b>${r[3] || r[1]}</b></div>`).join(''); };
+bars('lockBars', [['Needs review', 112], ['Tanpa higprodukID (CUBIX, CAPRA Ottoman)', 71], ['Harga tertukar / salah ketik', 6], ['ID HIG salah', 4]], 112);
+
+const ZONES = [['Jabodetabek',0],['Jawa Barat & Banten',350000],['Jawa Tengah & DIY',550000],['Jawa Timur',750000],['Bali & Nusa Tenggara',950000],['Sumatera',1200000],['Kalimantan & Sulawesi',1500000],['Maluku & Papua',null]];
+bars('zoneBars', ZONES.map(z => [z[0], z[1] == null ? 1500000 : z[1], z[1] == null, z[1] == null ? 'dikonfirmasi' : z[1] ? rp(z[1]) : 'gratis']), 1500000);
+
+/* contoh nyata dari data/products.json; p1 = price1 snapshot 16-12-2026 */
+const EX = {
+ kf: { n: 'KYRIOS · Fabric Black', p1: 3978000, add: 0, id: 69, was: 7625000 },
+ kx: { n: 'KYRIOS · Faux leather Black', p1: 3978000, add: 690000, id: 69, was: 8947000, k: 'material.fauxleather' },
+ ke: { n: 'KYRIOS · Elite Fabric EC01', from: 'kf', add: 250000, was: 7875000, k: 'elite.fb.3' },
+ kel: { n: 'KYRIOS · Elite Faux leather EL01', from: 'kx', add: 325000, was: 9272000, k: 'elite.fx.3' },
+ ts: { n: 'TESSE · Graphite · Luar 3 Layer', p1: 520650, add: 30000, id: 133, k: 'packing.luar3layer' },
+ eo: { n: 'EORDE · 5 Seater Tanpa Mesin (terkunci)', lock: 24800000, id: 707 }
+};
+const ex = document.getElementById('ex'), z = document.getElementById('z');
+ex.innerHTML = Object.keys(EX).map(k => `<option value="${k}">${esc(EX[k].n)}</option>`).join('');
+z.innerHTML = ZONES.map((r, i) => `<option value="${i}">${esc(r[0])}${r[1] == null ? ' · dikonfirmasi' : r[1] ? ' · ' + rp(r[1]) : ' · gratis'}</option>`).join('');
+let on = false;
+
+function fin(k, pct) {
+ const e = EX[k];
+ if (e.lock) return { v: e.lock, why: 'priceLock → harga katalog' };
+ if (e.from) { const b = fin(e.from, pct); return { v: b.v + e.add, why: `priceFrom ${EX[e.from].n.split(' · ')[1]} ${rp(b.v)} + ${e.k} ${rp(e.add)}` }; }
+ const p1 = on ? Math.round(e.p1 * (1 + pct / 100)) : e.p1;
+ return { v: p1 + e.add, why: (on ? `price1 #${e.id} ${rp(p1)}` : `price katalog`) + (e.add ? ` (= dasar ${rp(p1)} + ${e.k} ${rp(e.add)})` : '') };
+}
+function draw() {
+ const k = ex.value, pct = on ? +pct_.value : 0, w = +w_.value, q = Math.min(99, Math.max(1, +q_.value || 1));
+ const f = fin(k, pct), unit = w === 100 ? f.v : Math.round(f.v * w / 100 / 100) * 100;
+ const zr = ZONES[+z.value], ship = zr[1], inst = ins.checked ? 250000 : 0, sub = unit * q, tot = sub + (ship || 0) + inst;
+ const e = EX[k], was = e.was ? e.was : null;
+ const rows = [
+  ['Harga final varian', f.why, rp(f.v)],
+  w !== 100 ? ['Sesuaikan lebar ' + w + '%', rp(f.v) + ' × ' + (w / 100).toLocaleString('id-ID') + ', dibulatkan ke Rp100', rp(unit)] : null,
+  ['× ' + q, 'total baris', rp(sub)],
+  ['Ongkir', zr[0], ship == null ? 'dikonfirmasi' : ship ? '+' + rp(ship) : 'gratis'],
+  inst ? ['Rakit & pasang', '', '+' + rp(inst)] : null
+ ].filter(Boolean);
+ document.getElementById('out').innerHTML = rows.map(r => `<div class="r"><span>${esc(r[0])}<small>${esc(r[1])}</small></span><b>${esc(r[2])}</b></div>`).join('') +
+  `<div class="r t"><span>Total${ship == null ? ' (belum termasuk ongkir)' : ''}</span><b>${rp(tot)}</b></div>` +
+  `<p class="note">${was && w === 100 ? 'Harga coret tetap ' + rp(was) + ' (tidak diubah kalkulator). ' : ''}${e.lock && on ? 'Terkunci: tidak ikut price1. ' : ''}${!on ? 'Master Price mati: semua angka dari katalog.' : 'Simulasi: price1 ' + (pct > 0 ? '+' : '') + pct + '%.'}</p>`;
+ document.getElementById('pctV').textContent = (pct > 0 ? '+' : '') + pct + '%';
+ document.getElementById('wV').textContent = w + '%';
+}
+const pct_ = document.getElementById('pct'), w_ = document.getElementById('w'), q_ = document.getElementById('q'), ins = document.getElementById('ins');
+const mOn = document.getElementById('mOn'), mOff = document.getElementById('mOff');
+const setM = v => { on = v; mOn.setAttribute('aria-pressed', v); mOff.setAttribute('aria-pressed', !v); pct_.disabled = !v; draw(); };
+mOn.addEventListener('click', () => setM(true)); mOff.addEventListener('click', () => setM(false));
+[ex, pct_, w_, q_, z, ins].forEach(el => el.addEventListener('input', draw));
+ex.value = 'kel'; draw();
+
+/* tambahan custom per produk */
+const CD = JSON.parse(document.getElementById('cdata').textContent);
+const rb = n => n >= 1e6 ? (n / 1e6).toLocaleString('id-ID') + ' jt' : (n / 1e3).toLocaleString('id-ID') + ' rb';
+const sumM = new Map(); CD.forEach(p => p.add.forEach(a => { const k = a.l + '|' + a.a; const e = sumM.get(k) || { l: a.l, a: a.a, n: 0 }; e.n++; sumM.set(k, e); }));
+document.getElementById('sum').innerHTML = [...sumM.values()].sort((x, y) => x.l.localeCompare(y.l) || x.a - y.a).map(e => `<div><b>+${esc(rp(e.a))}</b><span>${esc(e.l)} · ${e.n} produk</span></div>`).join('');
+const basisTxt = a => a.b.length > 2 ? 'dari tiap pilihan ukuran/model (' + a.b.length + ' pilihan)' : 'dari ' + a.b.map(b => b.replace(/^price1 #(\d+)$/, 'harga dasar (HIG #$1)')).join(' / ');
+const lkTxt = o => Object.keys(o).map(k => o[k] + ' varian ' + k).join(' · ');
+let cf = 'add';
+function rowsOf() {
+ const q = document.getElementById('cq').value.trim().toLowerCase();
+ return CD.filter(p => (cf === 'all' || (cf === 'add' ? p.add.length : p.cand.length)) && (!q || (p.nm + ' ' + p.t + ' ' + p.id + ' ' + p.c).toLowerCase().includes(q)));
+}
+function drawC() {
+ const L = rowsOf();
+ document.getElementById('cn').textContent = L.length + ' produk ditampilkan dari ' + CD.length + ' produk aktif.';
+ document.getElementById('ct').innerHTML = L.map(p => {
+  const ad = p.add.map(a => `<span class="ad"><b>${esc(a.l)} +${esc(rp(a.a))}</b> ${a.lock ? '<span class="tag lk">tetap harga katalog</span>' : ''}<small>${esc(basisTxt(a))} · ${a.n} varian</small></span>`).join('') +
+   p.cand.map(c => `<span class="ad"><b>${esc(c.l)} +${esc(rp(c.d))}</b> <span class="tag rv">${c.x ? esc(c.x) : 'belum diverifikasi'}</span><small>dibanding ${esc(c.r)}</small></span>`).join('');
+  return `<tr><td><b>${esc(p.nm)}</b><br><small>${esc(p.t)}</small></td><td class="n">${esc(rp(p.p))}</td><td>${ad || '<span class="c">Tanpa tambahan custom</span>'}</td><td class="c">${esc(lkTxt(p.lk))}</td></tr>`;
+ }).join('') || '<tr><td colspan="4" class="c">Tidak ada produk yang cocok.</td></tr>';
+}
+document.getElementById('cq').addEventListener('input', drawC);
+document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { cf = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); drawC(); }));
+document.getElementById('cc').addEventListener('click', async () => {
+ const txt = rowsOf().map(p => p.nm + ' — ' + p.t + ' (dasar ' + rp(p.p) + ')\n' + (p.add.map(a => '  • ' + a.l + ' +' + rp(a.a) + ' ' + basisTxt(a) + (a.lock ? ' [tetap harga katalog]' : '')).concat(p.cand.map(c => '  • ' + c.l + ' +' + rp(c.d) + ' dibanding ' + c.r + ' [' + (c.x || 'belum diverifikasi') + ']')).join('\n') || '  • tanpa tambahan custom')).join('\n');
+ const b = document.getElementById('cc'); try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin'; } catch (e) { b.textContent = 'Gagal menyalin'; } setTimeout(() => { b.textContent = 'Salin daftar'; }, 1800);
+});
+drawC();
+}
+</script>
+</body>
+</html>

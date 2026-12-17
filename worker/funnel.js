@@ -5,6 +5,16 @@
 
    POST /api/t        { vid, ref, ev, eid, url, first, last, d, fbp, fbc }   → satu event (+ Conversions API bila diisi)
    POST /api/order    { order, vid, ref, eid, fbp, fbc }                     → pesanan situs (+ event Lead)
+                      Tahap B (16-12-2026): status SELALU 'pending' dari server (status browser diabaikan), ID yang sudah ada → 409
+                      tanpa menyentuh data lama & tanpa event; data = { v: 2, client: <pesanan browser>, server: { status, at, shadow } }.
+                      shadow = hitung ulang server (shared/order-shadow.js) setelah pesanan tersimpan — hanya dicatat, TIDAK authoritative:
+                      kolom total & nilai Lead tetap angka browser (penegakan harga = Tahap E).
+                      Tahap C (17-12-2026): payload ver 'c1' (item.sel + order.expect) diverifikasi SEBELUM disimpan
+                      (shared/order-verify.js): tidak lengkap → 400 payload · expect ≠ hitungan server → 409 price_changed (+ rincian
+                      terbaru, tidak disimpan) · sama → disimpan, respons { ok, id, ref, verify, value, eid }. ID terpakai → 409 duplikat
+                      (mine: true bila kiriman ulang isi yang sama dari pengunjung yang sama). Lead CAPI: event_id dari browser, value =
+                      total server bila semua item terverifikasi, tanpa value bila ada item yang belum bisa dihitung server.
+                      Payload tanpa ver (browser lama) → jalur Tahap B di atas, tidak berubah.
    GET  /api/ref/KODE (header x-admin-key)                                   → sumber, event & pesanan untuk kode itu
 
    Kunci (Cloudflare › Workers › xionco-web › Settings › Variables, semua kosong = dummy):
@@ -13,6 +23,11 @@
      META_API_VER      versi Graph API, bawaan v21.0
      META_TEST_CODE    kode uji Events Manager (opsional, saat mencoba)
      ADMIN_KEY         kunci admin untuk /api/ref (secret). Kosong = /api/ref ditutup di situs live. */
+import XOC from '../shared/order-calc.js';        // kalkulator pesanan (sama dengan browser, Tahap A)
+import XCR from '../shared/checkout-rules.js';    // promo, ongkir, pasang
+import XOS from '../shared/order-shadow.js';      // shadow calculation (Tahap B)
+import XOV from '../shared/order-verify.js';      // verifikasi payload checkout c1 (Tahap C)
+
 export const FUNNEL_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS funnel_event (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,6 +77,68 @@ async function capi(env, req, ev) {
   return { status: r.status };
 }
 
+/* katalog untuk shadow — file statis yang sama dengan yang dibaca browser (data/products.json, data/features.json), cache 5 menit per isolate */
+const CAT_TTL = 5 * 60 * 1000;
+let catCache = null;
+export const _resetCatalog = () => { catCache = null; };
+async function asset(env, origin, path) {
+  const r = await env.ASSETS.fetch(new Request(origin + path));
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r.json();
+}
+function catalogOf(env, origin) {
+  if (catCache && Date.now() - catCache.at < CAT_TTL) return catCache.p;
+  const p = Promise.all([asset(env, origin, '/data/products.json'), asset(env, origin, '/data/features.json').catch(() => null)]).then(([doc, feat]) => ({
+    catalog: XOC.prepare(doc), updated: doc.updated || null, features: feat && feat.features ? feat.features : feat || null
+  }));
+  catCache = { at: Date.now(), p };
+  p.catch(() => { if (catCache && catCache.p === p) catCache = null; });
+  return p;
+}
+const envelope = (client, server) => JSON.stringify({ v: 2, client, server });
+/* hitung ulang setelah pesanan tersimpan; hanya bagian server.shadow yang diperbarui (dan hanya bila masih 'queued') */
+export async function shadowOrder(env, origin, o, server) {
+  let sh;
+  try {
+    const c = await catalogOf(env, origin);
+    sh = XOS.shadow(o, { catalog: c.catalog, rules: XCR, features: c.features });
+    sh.catalog = c.updated;
+  } catch (e) { sh = { v: XOS.VERSION, status: 'error', error: str(e && e.message || e, 200) }; }
+  await env.DB.prepare("UPDATE funnel_order SET data = ?2 WHERE id = ?1 AND json_extract(data, '$.server.shadow.status') = 'queued'")
+    .bind(o.id, envelope(o, Object.assign({}, server, { shadow: sh }))).run();
+  return sh;
+}
+
+/* Tahap C — payload ver 'c1' */
+const leadData = (o, value) => ({ currency: 'IDR', value: value == null ? undefined : value, content_ids: o.items.slice(0, 20).map((i) => str(i && i.id, 60)), content_type: 'product' });
+async function duplicate(env, json, b, o) {
+  const old = await env.DB.prepare('SELECT vid, ref, data FROM funnel_order WHERE id = ?1').bind(o.id).first();
+  let d = null; try { d = old ? JSON.parse(old.data) : null; } catch (e) { d = null; }
+  // kiriman ulang dari pengunjung yang sama dengan isi yang sama (respons pertama hilang di jaringan) → browser boleh menganggapnya tersimpan
+  const mine = !!(old && d && d.v === 3 && old.vid === b.vid && old.ref === b.ref && JSON.stringify(d.client.items) === JSON.stringify(o.items));
+  const res = { ok: false, error: 'duplikat', id: o.id, mine };
+  if (mine) Object.assign(res, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
+  return json(res, 409);
+}
+async function orderC1(req, env, url, ctx, json, b, o) {
+  const bad = XOV.validate(o);
+  if (bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: bad.slice(0, 20) }, 400);
+  let c = null;
+  try { c = await catalogOf(env, url.origin); } catch (e) { c = null; }   // katalog tak terbaca → semua item 'unverified' (catalog), checkout tetap jalan
+  const v = XOV.check(o, { catalog: c && c.catalog, rules: XCR, features: c && c.features });
+  if (!v.ok) return json({ ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
+    items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason, unit: x.unit, expect: x.expect })) }, 409);
+  const eid = b.eid && EID.test(b.eid) ? b.eid : '', value = v.calc ? v.calc.total : null, src = o.src && typeof o.src === 'object' ? o.src : {};
+  const server = { status: 'pending', at: new Date().toISOString(), eid,
+    verify: { v: XOV.VER, status: v.status, calc: v.calc, agreed: v.next, items: v.items, unverified: v.unverified, catalog: c ? c.updated : null } };
+  const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
+    .bind(o.id, b.vid, b.ref, v.next.total, server.status, touch(src.first), touch(src.last), JSON.stringify({ v: 3, client: o, server })).first();
+  if (!row) return duplicate(env, json, b, o);
+  const cu = o.customer || {};
+  ctx.waitUntil(capi(env, req, { name: 'Lead', eid, url: b.url, fbp: b.fbp, fbc: b.fbc, vid: b.vid, phone: cu.phone, email: cu.email, custom: leadData(o, value) }).catch(() => null));
+  return json({ ok: true, id: o.id, ref: b.ref, verify: v.status, value, eid });
+}
+
 async function body(req, max) {
   const text = await req.text();
   if (text.length > max) throw Object.assign(new Error('besar'), { code: 413 });
@@ -86,14 +163,21 @@ export async function funnel(req, env, url, ctx, json, setup) {
     return json({ ok: true });
   }
   if (p === '/api/order' && req.method === 'POST') {
-    const b = await body(req, 40000), o = b.order || {};
+    const b = await body(req, 40000), o = b.order && typeof b.order === 'object' && !Array.isArray(b.order) ? b.order : {};
     if (!REF.test(b.ref || '') || !VID.test(b.vid || '') || !/^XC-[A-Z0-9]{4,16}$/.test(o.id || '')) return json({ ok: false, error: 'isi' }, 400);
-    const total = Math.round(+o.total || 0), src = o.src || {};
-    await env.DB.prepare('INSERT OR REPLACE INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
-      .bind(o.id, b.vid, b.ref, total, str(o.status || 'pending', 20), touch(src.first), touch(src.last), str(JSON.stringify(o), 30000)).run();
+    if (o.ver !== undefined) return orderC1(req, env, url, ctx, json, b, o);   // browser baru (Tahap C)
+    const total = Math.round(+o.total || 0), src = o.src && typeof o.src === 'object' ? o.src : {};
+    // status ditentukan server — status dari browser (mis. 'paid') diabaikan, tetap terlihat di data.client.status untuk audit
+    const server = { status: 'pending', at: new Date().toISOString(), shadow: { status: 'queued' } };
+    // tidak menimpa: ID yang sudah ada → 409, data lama utuh, tanpa event Lead
+    const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
+      .bind(o.id, b.vid, b.ref, total, server.status, touch(src.first), touch(src.last), envelope(o, server)).first();
+    if (!row) return json({ ok: false, error: 'duplikat', id: o.id }, 409);
     const c = o.customer || {};
-    ctx.waitUntil(capi(env, req, { name: 'Lead', eid: b.eid, url: b.url, fbp: b.fbp, fbc: b.fbc, vid: b.vid, phone: c.phone, email: c.email,
-      custom: { currency: 'IDR', value: total, content_ids: (o.items || []).slice(0, 20).map((i) => str(i.id, 60)), content_type: 'product' } }).catch(() => null));
+    const lead = capi(env, req, { name: 'Lead', eid: b.eid, url: b.url, fbp: b.fbp, fbc: b.fbc, vid: b.vid, phone: c.phone, email: c.email,
+      custom: { currency: 'IDR', value: total, content_ids: (Array.isArray(o.items) ? o.items : []).slice(0, 20).map((i) => str(i && i.id, 60)), content_type: 'product' } }).catch(() => null);
+    // shadow SETELAH Lead: membaca katalog ±30 ms CPU saat cold start — bila batas CPU tercapai, pesanan & Lead sudah aman, shadow tetap 'queued'
+    ctx.waitUntil(lead.then(() => shadowOrder(env, url.origin, o, server)).catch(() => null));
     return json({ ok: true, id: o.id, ref: b.ref });
   }
   const m = p.match(/^\/api\/ref\/(W-[A-Z0-9]{6})$/);

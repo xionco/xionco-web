@@ -18,6 +18,7 @@
    ========================================================================== */
 (function () {
   'use strict';
+  var R = window.XCR;   // shared/checkout-rules.js (dimuat sebelum file ini)
   window.XPAY = {
     provider: null,
     // pilihan yang ditampilkan di panel; provider nanti bisa menyaring sesuai yang aktif
@@ -28,33 +29,14 @@
       { id: 'ewallet', label: 'E-wallet', note: 'GoPay · OVO · DANA · ShopeePay', logos: ['gopay', 'ovo', 'dana', 'shopeepay'] },
       { id: 'installment', label: 'Cicilan 0%', note: 'Kartu kredit & paylater', logos: ['visa', 'mastercard'], hint: true }
     ],
-    /* Kode promo — CONTOH (dicek di browser). Versi live: kode & potongan divalidasi server / gateway.
-       pct = persen (max = batas potongan), off = potongan rupiah, min = minimal belanja */
-    promos: [
-      { code: 'XIONCO10', pct: 10, max: 1500000, label: 'Diskon 10% (maks. Rp 1,5 jt)' },
-      { code: 'WELCOME500', off: 500000, min: 5000000, label: 'Potongan Rp 500 rb (min. belanja Rp 5 jt)' }
-    ],
-    promo: function (code, sub) {
-      var c = String(code || '').trim().toUpperCase(), p = this.promos.filter(function (x) { return x.code === c; })[0];
-      if (!p) return { ok: false, err: 'unknown' };
-      if (p.min && sub < p.min) return { ok: false, err: 'min', min: p.min, p: p };
-      var d = p.pct ? Math.round(sub * p.pct / 100) : p.off || 0; if (p.max) d = Math.min(d, p.max);
-      return { ok: true, code: p.code, disc: Math.min(d, sub), label: p.label };
-    },
+    /* Kode promo, ongkir per wilayah, biaya pasang — dari shared/checkout-rules.js (window.XCR), dipakai juga oleh server.
+       pct = persen (max = batas potongan), off = potongan rupiah, min = minimal belanja · cost null = dikonfirmasi tim */
+    promos: R.promos,
+    promo: function (code, sub) { return R.promo(code, sub, this.promos); },
     ready: function () { return !!this.provider; },
-    /* Pengiriman — tarif CONTOH per wilayah (ubah sesuai tarif resmi). cost null = dikonfirmasi tim.
-       days = perkiraan hari kirim setelah barang siap. Produk ready: siap 1–2 hari; custom: produksi 14–21 hari. */
-    zones: [
-      { id: 'jabodetabek', label: 'Jabodetabek', cost: 0, days: [1, 3] },
-      { id: 'jabar', label: 'Jawa Barat & Banten', cost: 350000, days: [2, 4] },
-      { id: 'jateng', label: 'Jawa Tengah & DIY', cost: 550000, days: [3, 5] },
-      { id: 'jatim', label: 'Jawa Timur', cost: 750000, days: [4, 6] },
-      { id: 'bali', label: 'Bali & Nusa Tenggara', cost: 950000, days: [5, 8] },
-      { id: 'sumatera', label: 'Sumatera', cost: 1200000, days: [6, 11] },
-      { id: 'kalsul', label: 'Kalimantan & Sulawesi', cost: 1500000, days: [7, 13] },
-      { id: 'timur', label: 'Maluku & Papua', cost: null, days: [10, 20] }
-    ],
-    install: { label: 'Rakit & pasang di lokasi', cost: 250000 },
+    zones: R.zones,
+    install: R.install,
+    // perkiraan siap kirim: produk ready 1–2 hari; custom: produksi 14–21 hari
     production: { ready: [1, 2], custom: [14, 21] },
     pay: function (order) {
       return Promise.resolve({ status: 'pending', ref: order.id, message: 'not-configured' });

@@ -30,6 +30,13 @@ for (const src of ['js/data.js', 'js/catalog.js', 'js/cutout.js', 'js/texlib.js'
 const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
 html = html.replace('<head>', '<head>\n  <!-- Maison XIONCO v5 — build ' + stamp + ' (tools/build-preview-v5.js) -->');
 
+// modul shared yang WAJIB untuk harga & checkout (dipakai app.js / pay.js) → disisipkan, bukan dibuang
+for (const src of ['catalog-norm.js', 'checkout-rules.js']) {
+  const tag = new RegExp('<script src="\\.\\./shared/' + src.replace('.', '\\.') + '"></script>');
+  if (!tag.test(html)) throw new Error('Script tag tidak ditemukan: ../shared/' + src);
+  html = html.replace(tag, () => '<script>\n' + safeJs(fs.readFileSync(path.join(ROOT, 'shared', src), 'utf8')) + '\n</script>');
+}
+
 // Developer Settings & database lokal tidak ikut ke file presentasi
 html = html.replace(/<script src="(\.\.\/)?shared\/[^"]+"><\/script>\n?/g, '');
 
