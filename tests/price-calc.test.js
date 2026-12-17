@@ -12,7 +12,7 @@ const { OPTIONS } = require('../tools/price-options');
 
 const ROOT = path.resolve(__dirname, '..');
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const M = require('../docs/master-price/data/master-price1-2026-12-16.json').price1;
+const M = require('../docs/master-price/data/master-price1-2026-12-17.json').price1;
 const DBI = () => clone(require('../data/products.json').items);
 const CJS = () => readCatalogJs(path.join(ROOT, 'v5/js/catalog.js')).products;
 

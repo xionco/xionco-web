@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { analyse, simulate } = require('../tools/hig-components');
-const M = require('../docs/master-price/data/master-price1-2026-12-16.json').price1;
+const M = require('../docs/master-price/data/master-price1-2026-12-17.json').price1;
 const items = require('../data/products.json').items.filter((p) => p.status === 'aktif');
 
 const rows = analyse(items, M);

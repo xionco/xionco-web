@@ -8,17 +8,22 @@
      priceAdd     [{ k, add }] tambahan Customize terbukti (tools/price-options.js) atau Elite (tools/curate.js)
      priceFrom    [] (harga produk) | [kunci varian] | [kunci varian, label sub] → simpul dasar varian turunan
      priceLock    true → harga TIDAK ditimpa harga master (NEEDS REVIEW, ID salah, tanpa mapping, …)
+     priceLockReason  wajib bila priceLock — kode dari LOCK_REASONS (docs/master-price/aturan-harga.md)
 
-   Final (dengan harga master):
-     priceLock          → price (statis)
-     priceFrom          → Final(dasar) + Σ priceAdd
-     higprodukID        → price1 + Σ priceAdd
-     lainnya            → price
+   Aturan harga eksplisit per simpul — ruleOf(p, node), satu-satunya penentu (dipakai compute & uses):
+     locked   priceLock                  → price (statis)
+     derived  priceFrom                  → Final(dasar) + Σ priceAdd
+     addon    higprodukID + priceAdd > 0 → price1 + Σ priceAdd
+     base     higprodukID                → price1
+     static   tanpa higprodukID / varian buatan tanpa priceFrom / kartu listing produk bervarian → price
+     none     tanpa harga (melalui penawaran)
    Pengaman: tanpa price1 sah / referensi rusak / komponen tidak sah / hasil ≤ 0 / selisih > maxDelta → price (statis).
    Cadangan TIDAK pernah ditambah priceAdd lagi (price sudah termasuk tambahan) → tidak ada double counting.
 
    API: window.XPC (di Node: module.exports)
-     check(p)                        → [kesalahan] validasi referensi & komponen satu produk (tanpa harga master)
+     check(p)                        → [kesalahan] validasi referensi, komponen & alasan kunci satu produk (tanpa harga master)
+     ruleOf(p, node)                 → 'locked' | 'derived' | 'addon' | 'base' | 'static' | 'none'
+     LOCK_REASONS                    → { kode: arti } alasan priceLock yang sah
      uses(p)                         → simpul yang memakai harga master [{ node, id, path }]
      compute(p, prices, opts)        → { finals: Map(node → harga), notes } tanpa mengubah p
      applyProduct(p, prices, opts)   → tulis Final ke price (di tempat) + statistik
@@ -30,6 +35,24 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var MAX_ID = 2147483647, MAX_DELTA = 0.5, KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+  /* Alasan priceLock yang sah (kode stabil; arti lengkap & tindakan di docs/master-price/aturan-harga.md).
+     'approved' = keputusan bisnis tercatat (LOCKED_PRICE); kode lain = kunci teknis menunggu perbaikan / keputusan. */
+  var LOCK_REASONS = {
+    approved: 'harga dikunci atas keputusan bisnis tercatat',
+    missing_mapping: 'tanpa higprodukID',
+    invalid_mapping: 'higprodukID menunjuk master item yang salah',
+    invalid_master: 'price1 master kosong / tidak sah',
+    pattern_x115: 'price1 = harga situs × 1,15 (menunggu keputusan)',
+    swapped: 'harga tertukar dengan simpul lain',
+    typo: 'salah ketik harga katalog',
+    rounding: 'selisih kecil ≤ Rp1.000',
+    size_doubt: 'kemungkinan ID ukuran lain',
+    shared_id: 'beberapa varian berbagi ID tanpa varian dasar = price1',
+    unapproved_option: 'tambahan opsi belum terbukti (tidak ada di tools/price-options.js)',
+    unexplained: 'selisih belum terjelaskan',
+    base_locked: 'turunan dari simpul dasar yang terkunci / tanpa harga',
+    derived_rule: 'rumus turunan tidak cocok dengan tools/curate.js'
+  };
 
   function idOf(o) {
     var v = o && o.higprodukID;
@@ -79,12 +102,24 @@
     return nodes(p).some(function (n) { return n.node !== p && Array.isArray(n.node.priceFrom) && !n.node.priceFrom.length; });
   }
 
-  /** Validasi referensi & komponen satu produk (statis, tanpa harga master). */
+  /** Aturan harga satu simpul — satu-satunya penentu jalur kalkulasi (compute & uses memakai ini). */
+  function ruleOf(p, o, base) {
+    if (!priceOf(o.price)) return 'none';
+    if (o.priceLock === true) return 'locked';
+    if (o.priceFrom != null) return 'derived';
+    if (o.auto || (o === p && !(base != null ? base : productIsBase(p))) || !idOf(o)) return 'static';
+    var a = addOf(o);
+    return a.ok && a.sum > 0 ? 'addon' : 'base';
+  }
+
+  /** Validasi referensi, komponen & alasan kunci satu produk (statis, tanpa harga master). */
   function check(p) {
     var errs = [];
     nodes(p).forEach(function (n) {
       var o = n.node, a = addOf(o);
       if (o.priceLock != null && o.priceLock !== true) errs.push(n.path + ': priceLock harus true');
+      if (o.priceLock === true && !Object.prototype.hasOwnProperty.call(LOCK_REASONS, o.priceLockReason)) errs.push(n.path + ': priceLock tanpa priceLockReason sah' + (o.priceLockReason != null ? ' (' + o.priceLockReason + ')' : ''));
+      if (o.priceLockReason != null && o.priceLock !== true) errs.push(n.path + ': priceLockReason tanpa priceLock');
       if (!a.ok) errs.push(n.path + ': ' + a.error);
       if (o.priceFrom != null) {
         var b = refOf(p, o.priceFrom);
@@ -102,9 +137,8 @@
   function uses(p) {
     var base = productIsBase(p);
     return nodes(p).filter(function (n) {
-      var o = n.node;
-      if (o === p && !base) return false;
-      return !o.auto && o.priceLock !== true && o.priceFrom == null && idOf(o) && priceOf(o.price);
+      var r = ruleOf(p, n.node, base);
+      return r === 'base' || r === 'addon';
     }).map(function (n) { return { node: n.node, id: idOf(n.node), path: n.path }; });
   }
 
@@ -118,16 +152,16 @@
       var s = priceOf(o.price), r = s;
       if (!s) { finals.set(o, null); return null; }
       if (depth > 4) { notes.errors.push(pathOf.get(o) + ': priceFrom terlalu dalam'); finals.set(o, s); return s; }
-      var a = addOf(o);
-      if (o.priceLock === true) notes.locked++;
+      var a = addOf(o), rule = ruleOf(p, o, useP);
+      if (rule === 'locked') notes.locked++;
       else if (!a.ok) notes.errors.push(pathOf.get(o) + ': ' + a.error);
-      else if (o.priceFrom != null) {
+      else if (rule === 'derived') {
         var b = refOf(p, o.priceFrom), bf = b && b !== o ? fin(b, depth + 1) : null;
         if (!bf) notes.errors.push(pathOf.get(o) + ': priceFrom tidak sah');
         else if (priceOf(b.price) + a.sum !== s) notes.errors.push(pathOf.get(o) + ': price ≠ dasar + priceAdd (dibiarkan statis)');
         else { r = bf + a.sum; notes.derived++; }
-      } else if (!o.auto && (o !== p || useP)) {
-        var id = idOf(o), m = id && prices ? priceOf(prices[id]) : null;
+      } else if (rule === 'base' || rule === 'addon') {
+        var id = idOf(o), m = prices ? priceOf(prices[id]) : null;
         if (m) {
           var v = m + a.sum;
           if (maxDelta > 0 && Math.abs(v - s) / s > maxDelta) notes.kept.push({ path: pathOf.get(o), id: id, web: s, master: m, add: a.sum });
@@ -171,5 +205,5 @@
     return st;
   }
 
-  return { check: check, uses: uses, compute: compute, applyProduct: applyProduct, addOf: addOf, refOf: refOf, productIsBase: productIsBase, idOf: idOf, priceOf: priceOf, MAX_DELTA: MAX_DELTA };
+  return { check: check, ruleOf: ruleOf, LOCK_REASONS: LOCK_REASONS, uses: uses, compute: compute, applyProduct: applyProduct, addOf: addOf, refOf: refOf, productIsBase: productIsBase, idOf: idOf, priceOf: priceOf, MAX_DELTA: MAX_DELTA };
 });

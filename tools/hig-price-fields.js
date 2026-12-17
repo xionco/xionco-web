@@ -8,7 +8,7 @@
    Sumber kebenaran:
    • varian asli: tools/hig-components.js (analisis berbukti) + tools/price-options.js (daftar opsi terbukti)
        option  → priceAdd [{ k, add }]  (hanya opsi yang ada di daftar)
-       locked  → priceLock: true        (NEEDS REVIEW, pola ×1,15, ID salah, tertukar, salah ketik, tanpa mapping, …)
+       locked  → priceLock: true + priceLockReason (kode XPC.LOCK_REASONS: pattern_x115, invalid_mapping, swapped, typo, missing_mapping, …)
    • varian buatan (Elite / Seperti foto): tools/curate.js dijalankan di memori pada salinan katalog → priceFrom/priceAdd;
        dasar terkunci / tidak cocok → priceLock: true
    Harus lulus sebelum ditulis: XPC.check() 0 kesalahan; Final (price1 snapshot & API gagal) = price sekarang untuk SEMUA simpul;
@@ -25,7 +25,10 @@ const { readCatalogJs } = require('./hig-map');
 const ROOT = path.resolve(__dirname, '..');
 const DB = path.join(ROOT, 'data/products.json');
 const JS = path.join(ROOT, 'v5/js/catalog.js');
-const FIELDS = ['priceAdd', 'priceFrom', 'priceLock'];
+const FIELDS = ['priceAdd', 'priceFrom', 'priceLock', 'priceLockReason'];
+/* Kunci atas keputusan bisnis tercatat (LOCKED_PRICE): 'produk|label simpul' → catatan keputusan. Kosong sampai ada keputusan pemilik. */
+const APPROVED_LOCKS = {};
+const lock = (node, code) => { node.priceLock = true; node.priceLockReason = code; };
 const rp = (n) => (n == null ? '—' : 'Rp' + Math.round(n).toLocaleString('id-ID'));
 
 function strip(list) {
@@ -64,12 +67,12 @@ function annotate(list, M) {
         if (ok) { n.node.priceAdd = [{ k: ok.k, add: ok.add }]; log.option.push({ p, n, r, o: ok }); continue; }
         log.unknownOption.push({ p, n, r });
       }
-      n.node.priceLock = true; log.lockedReal.push({ p, n, r });
+      lock(n.node, APPROVED_LOCKS[p.id + '|' + n.label] ? 'approved' : r.kind === 'option' ? 'unapproved_option' : r.code || 'unexplained'); log.lockedReal.push({ p, n, r });
     }
     // 3) varian buatan
     for (const n of ns.filter((x) => x.auto)) {
       const c = cur.get(keyOf(p, n));
-      if (!c || c.price !== n.node.price || !Array.isArray(c.priceFrom)) { n.node.priceLock = true; log.missingCurate.push({ p, n }); continue; }
+      if (!c || c.price !== n.node.price || !Array.isArray(c.priceFrom)) { lock(n.node, 'derived_rule'); log.missingCurate.push({ p, n }); continue; }
       n.node.priceFrom = c.priceFrom.slice();
       if (c.priceAdd) n.node.priceAdd = c.priceAdd.map((x) => ({ k: x.k, add: x.add }));
     }
@@ -77,7 +80,7 @@ function annotate(list, M) {
     for (let pass = 0; pass < 3; pass++) {
       ns.filter((x) => x.auto && x.node.priceFrom && x.node.priceLock !== true).forEach((n) => {
         const b = XPC.refOf(p, n.node.priceFrom);
-        if (!b || b.priceLock === true || !XPC.priceOf(b.price)) n.node.priceLock = true;
+        if (!b || b.priceLock === true || !XPC.priceOf(b.price)) lock(n.node, 'base_locked');
       });
     }
     ns.filter((x) => x.auto).forEach((n) => {
@@ -127,7 +130,8 @@ function report(name, res, val) {
     '| Opsi tidak terdaftar (dikunci) | ' + L.unknownOption.length + ' |', '',
     'Validasi: ' + val.sim.nodes + ' simpul · berubah dengan price1 ' + val.sim.withMaster + ' · berubah saat API gagal ' + val.sim.noMaster +
       ' · nol ' + val.sim.zero + ' · kesalahan ' + val.errors.length + ' · memakai master ' + val.sim.master + ' · turunan ' + val.sim.derived + ' · terkunci ' + val.sim.locked, '',
-    'Alasan kunci (asli): ' + JSON.stringify(g(L.lockedReal, (x) => String(x.r.reason).replace(/ — .*/, '').replace(/\(.*$/, '').trim())), '',
+    'Alasan kunci (asli, priceLockReason): ' + JSON.stringify(g(L.lockedReal, (x) => x.n.node.priceLockReason)), '',
+    'Alasan kunci (turunan): ' + JSON.stringify(g(L.lockedDerived.concat(L.missingCurate), (x) => x.n.node.priceLockReason)), '',
   ].join('\n');
 }
 
@@ -140,7 +144,7 @@ function detail(res) {
   L.derived.forEach(({ p, n }) => { const k = p.id + '|' + n.auto + '|' + JSON.stringify(n.node.priceFrom) + '|' + JSON.stringify(n.node.priceAdd || null); (dg[k] = dg[k] || { p, n, c: 0 }).c++; });
   Object.values(dg).forEach(({ p, n, c }) => out.push('| ' + p.name + ' `' + p.id + '` | ' + (n.auto === 'std' ? 'Seperti foto' : 'Elite') + ' | `' + JSON.stringify(n.node.priceFrom) + '` | ' + (n.node.priceAdd ? n.node.priceAdd.map((x) => '`' + x.k + '` +' + rp(x.add)).join(', ') : '—') + ' | ' + c + ' |'));
   out.push('', '## Varian asli terkunci (priceLock)', '', '| Produk | Varian | ID | price | price1 | Alasan |', '|---|---|---:|---:|---:|---|');
-  L.lockedReal.forEach(({ p, n, r }) => out.push('| ' + p.name + ' `' + p.id + '` | ' + (n.label || '—') + ' | ' + (r.id || '—') + ' | ' + rp(n.node.price) + ' | ' + rp(r.master) + ' | ' + r.reason + ' |'));
+  L.lockedReal.forEach(({ p, n, r }) => out.push('| ' + p.name + ' `' + p.id + '` | ' + (n.label || '—') + ' | ' + (r.id || '—') + ' | ' + rp(n.node.price) + ' | ' + rp(r.master) + ' | `' + n.node.priceLockReason + '` ' + r.reason + ' |'));
   out.push('', '## Turunan terkunci (dasar terkunci)', '', '| Produk | Simpul |', '|---|---:|');
   const lg = {}; L.lockedDerived.concat(L.missingCurate).forEach(({ p }) => { lg[p.id] = (lg[p.id] || 0) + 1; });
   Object.entries(lg).forEach(([k, v]) => out.push('| `' + k + '` | ' + v + ' |'));
@@ -151,7 +155,7 @@ function main() {
   const args = process.argv.slice(2);
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
   const write = args.indexOf('--write') >= 0;
-  const mFile = opt('--master') || path.join(ROOT, 'docs/master-price/data/master-price1-2026-12-16.json');
+  const mFile = opt('--master') || path.join(ROOT, 'docs/master-price/data/master-price1-2026-12-17.json');
   const rFile = opt('--report'), jFile = opt('--json');
   const M = JSON.parse(fs.readFileSync(mFile, 'utf8')).price1;
 

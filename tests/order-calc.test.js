@@ -161,7 +161,7 @@ test('total checkout (subtotal, promo, ongkir, pasang): 600 keranjang acak × pr
 });
 
 test('dengan harga master (price1 ×1,1): seluruh baris tetap identik dengan browser; priceLock tidak ikut, Elite = dasar + tambahan', () => {
-  const snap = require('../docs/master-price/data/master-price1-2026-12-16.json').price1, prices = {};
+  const snap = require('../docs/master-price/data/master-price1-2026-12-17.json').price1, prices = {};
   Object.keys(snap).forEach((k) => { prices[k] = Math.round(snap[k] * 1.1); });
   const P = pair(prices);
   assert.deepEqual(clone(P.S.list), clone(P.B.list));

@@ -44,7 +44,7 @@ test('v5/js/catalog.js (cadangan): hasil normalisasi identik', () => {
 });
 
 test('dengan harga master (price1 ×1,1): urutan master → normalisasi identik; sub POEL ikut harga master', () => {
-  const snap = require('../docs/master-price/data/master-price1-2026-12-16.json').price1, prices = {};
+  const snap = require('../docs/master-price/data/master-price1-2026-12-17.json').price1, prices = {};
   Object.keys(snap).forEach((k) => { prices[k] = Math.round(snap[k] * 1.1); });
   const run = (norm) => { const l = active(); XMP.apply(l, prices); return norm(l); };
   const a = run(XCN.normalize), b = run(oldNorm);

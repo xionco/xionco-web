@@ -3,7 +3,7 @@
 
    node tools/hig-classify.js [master.json] [names.json] [--out file.md] [--json file.json]
 
-   bawaan: docs/master-price/data/master-price1-2026-12-16.json + master-names-2026-12-16.json
+   bawaan: docs/master-price/data/master-price1-2026-12-17.json + master-names-2026-12-17.json
    Kategori produk (aktif):
      A  tanpa opsi berharga — harga = 1 simpul per pilihan, tanpa tambahan
      B  ada opsi berharga dari situs/toko — varian dengan ID master sama tapi harga = master + tambahan tetap
@@ -19,12 +19,13 @@ const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(ROOT, 'docs/master-price/data');
 
 /* Bukti nama master (databaseallitem.product) yang bertentangan dengan produk situs — dibaca 16 Des 2026.
-   Hanya dipakai bila nama master jelas menunjuk barang lain (bukan sekadar beda ukuran). */
+   Hanya dipakai bila nama master jelas menunjuk barang lain (bukan sekadar beda ukuran).
+   Berlaku hanya untuk ID salah itu (id); NORA, CRUISEO & VOID SKY VX1 dikoreksi di tools/hig-ids.js ID_FIXES (17 Des 2026). */
 const WRONG_ID = {
-  'cruiseo-dining-table|': 'ID 4 = "AETHER - CLOUD K100" (lampu), bukan meja makan CRUISEO',
-  'cubixct|Gelap': 'ID 41 = "CUBIX Meja Sudut - Gelap"; Coffee Table Gelap = ID 39 (Rp1.288.000)',
-  'nora|': 'ID 88 = "NORA - Dining Table", sedangkan produk situs = NORA Dining chair',
-  'void-sky-vx1|': 'ID 678 = "VOID - Cloud G1", bukan VOID SKY VX1',
+  'cruiseo-dining-table|': { id: 4, note: 'ID 4 = "AETHER - CLOUD K100" (lampu), bukan meja makan CRUISEO; padanan #841 "CRUISEO"' },
+  'cubixct|Gelap': { id: 41, note: 'ID 41 = "CUBIX Meja Sudut - Gelap"; Coffee Table Gelap = ID 39 (Rp1.288.000)' },
+  'nora|': { id: 88, note: 'ID 88 = "NORA - Dining Table", sedangkan produk situs = NORA Dining chair; padanan #90' },
+  'void-sky-vx1|': { id: 678, note: 'ID 678 = "VOID - Cloud G1", bukan VOID SKY VX1; padanan #847 "SKY VX1"' },
 };
 /* Nama master yang menunjuk varian ukuran lain dari seri yang sama — mungkin benar, mungkin salah ukuran. */
 const SIZE_DOUBT = {
@@ -107,43 +108,43 @@ function classify(items, M, names) {
       const k2 = p.id + '|' + n.key;
       const sameId = byId[id].filter((x) => x !== n);
       const baseSib = sameId.find((x) => x.node.price === m);
-      let cause, status, rec, custom = 'Tidak';
-      const r = m / web;
-      if (WRONG_ID[k] || WRONG_ID[k2]) {
-        cause = 'Salah mapping ID — ' + (WRONG_ID[k] || WRONG_ID[k2]);
+      let cause, status, rec, code, custom = 'Tidak';
+      const r = m / web, wrong = [WRONG_ID[k], WRONG_ID[k2]].find((w) => w && w.id === id);
+      if (wrong) {
+        cause = 'Salah mapping ID — ' + wrong.note; code = 'invalid_mapping';
         status = 'TERVERIFIKASI SALAH ID'; rec = 'Perbaiki higprodukID di databaseallitem_web (xionco.shop); harga situs dipertahankan sampai ID benar';
       } else if (SIZE_DOUBT[k] || SIZE_DOUBT[k2]) {
-        cause = 'Kemungkinan beda ukuran — ' + (SIZE_DOUBT[k] || SIZE_DOUBT[k2]);
+        cause = 'Kemungkinan beda ukuran — ' + (SIZE_DOUBT[k] || SIZE_DOUBT[k2]); code = 'size_doubt';
         status = 'NEEDS REVIEW'; rec = 'Konfirmasi ukuran yang dijual; petakan ke ID ukuran yang benar';
       } else if (swapped.has(d)) {
         const o = swapped.get(d);
         cause = 'Harga tertukar dengan ' + (o.p === p ? '"' + o.n.label + '"' : o.p.name + (o.n.label ? ' › ' + o.n.label : '')) + ' (ID ' + o.id + '): harga situs ini = master ID ' + o.id + ' dan sebaliknya';
-        status = 'DIDUKUNG DATA (tertukar)'; rec = 'Tukar kembali harga di sumber yang salah — cek dulu mana yang benar (situs atau HIG)';
+        status = 'DIDUKUNG DATA (tertukar)'; code = 'swapped'; rec = 'Tukar kembali harga di sumber yang salah — cek dulu mana yang benar (situs atau HIG)';
       } else if (extraDigit(web, m)) {
         cause = 'Salah ketik harga situs (satu digit berlebih: ' + web + ' vs ' + m + ')';
-        status = 'DIDUKUNG DATA (salah ketik)'; rec = 'Perbaiki harga di xionco.shop; jangan pakai harga situs ini sebagai fallback';
+        status = 'DIDUKUNG DATA (salah ketik)'; code = 'typo'; rec = 'Perbaiki harga di xionco.shop; jangan pakai harga situs ini sebagai fallback';
       } else if (baseSib && web > m) {
         const add = web - m;
         const consistent = diffs.filter((x) => x.id === id && x.web > x.m).every((x) => x.web - x.m === add);
         cause = 'Opsi berharga: ' + (n.group || n.label) + ' = harga dasar ID ' + id + ' + ' + rp(add) + ' (varian "' + baseSib.label + '" = master)' + (consistent ? '' : ' — tambahan tidak seragam');
-        status = consistent ? 'DIDUKUNG DATA (opsi)' : 'NEEDS REVIEW'; custom = 'Ya (opsi)';
+        status = consistent ? 'DIDUKUNG DATA (opsi)' : 'NEEDS REVIEW'; code = 'unapproved_option'; custom = 'Ya (opsi)';
         rec = 'Base = price1 ID ' + id + '; tambahan ' + rp(add) + ' dipindah ke aturan opsi situs (bukan harga absolut)';
       } else if (Math.abs(r - 1.15) < 0.0006) {
-        cause = 'Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)';
+        cause = 'Pola ×1,15: price1 = harga situs × 1,15 (pola yang sama di banyak produk)'; code = 'pattern_x115';
         status = 'NEEDS REVIEW'; rec = 'Konfirmasi: kenaikan 15% di HIG belum dipasang di toko, atau toko memberi potongan ±13%';
       } else if (Math.abs(web - m) <= 1000) {
-        cause = 'Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan';
+        cause = 'Selisih kecil (≤ Rp1.000) — kemungkinan pembulatan'; code = 'rounding';
         status = 'NEEDS REVIEW'; rec = 'Kemungkinan aman ikut price1; konfirmasi';
       } else if (sameId.length && !baseSib) {
         const sib = sameId.find((x) => diffs.some((y) => y.n === x));
         cause = 'Beberapa varian berbagi ID ' + id + ' dan tidak ada yang = master' + (sib ? ' (beda dengan "' + sib.label + '": ' + rp(web - sib.node.price) + ')' : '');
-        status = 'NEEDS REVIEW'; custom = 'Mungkin (opsi)'; rec = 'Tentukan varian dasar & tambahan opsi; cek harga dasar terhadap price1';
+        status = 'NEEDS REVIEW'; code = 'shared_id'; custom = 'Mungkin (opsi)'; rec = 'Tentukan varian dasar & tambahan opsi; cek harga dasar terhadap price1';
       } else {
-        cause = 'Belum terjelaskan (' + (r < 1 ? 'master lebih rendah' : 'master lebih tinggi') + ')';
+        cause = 'Belum terjelaskan (' + (r < 1 ? 'master lebih rendah' : 'master lebih tinggi') + ')'; code = 'unexplained';
         status = 'NEEDS REVIEW'; rec = 'Butuh bukti harga (daftar harga resmi / keputusan pemilik)';
       }
       if (n.top) cause += ' · harga tingkat produk (semua varian = buatan situs) — saat ini TIDAK diterapkan oleh shared/master-price.js';
-      const row = { product: p.id, name: p.name, variant: n.label || '—', id, master: m, masterName: names[id] || '', web, diff: web - m, pct: pct(web, m), cause, custom, rec, status };
+      const row = { product: p.id, name: p.name, variant: n.label || '—', id, master: m, masterName: names[id] || '', web, diff: web - m, pct: pct(web, m), cause, custom, rec, status, code };
       pRows.push(row);
     }
     diffRows.push(...pRows);
@@ -206,8 +207,8 @@ function main() {
   const args = process.argv.slice(2);
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
   const out = opt('--out'), json = opt('--json');
-  const mFile = args[0] || path.join(DATA, 'master-price1-2026-12-16.json');
-  const nFile = args[1] || path.join(DATA, 'master-names-2026-12-16.json');
+  const mFile = args[0] || path.join(DATA, 'master-price1-2026-12-17.json');
+  const nFile = args[1] || path.join(DATA, 'master-names-2026-12-17.json');
   const M = JSON.parse(fs.readFileSync(mFile, 'utf8')).price1;
   const names = JSON.parse(fs.readFileSync(nFile, 'utf8')).names;
   const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/products.json'), 'utf8')).items.filter((p) => p.status === 'aktif');

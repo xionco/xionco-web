@@ -51,6 +51,21 @@ function shopIndex(rows) {
   return out;
 }
 
+/* Koreksi ID yang TERBUKTI salah di sumber toko (databaseallitem_web). Disetujui 17 Des 2026 (Phase 2 terbatas,
+   docs/master-price/reconciliation-report.md §4): nama master salah, padanan benar ditemukan, dan price1 padanan
+   = harga katalog (tidak ada harga yang berubah). Hanya diterapkan bila sumber MASIH memberi ID salah (from);
+   setelah sumber diperbaiki, koreksi otomatis tidak dipakai. node: '' = tingkat produk, 'Kunci varian', atau 'Kunci varian›Label sub'. */
+const ID_FIXES = [
+  { product: 'nora', node: '', from: 88, to: 90, evidence: '#88 "NORA - Dining Table" → #90 "NORA Dining Chair" (price1 957.000 = katalog)' },
+  { product: 'cruiseo-dining-table', node: '', from: 4, to: 841, evidence: '#4 "AETHER - CLOUD K100" (lampu) → #841 "CRUISEO" (price1 19.350.000 = katalog)' },
+  { product: 'void-sky-vx1', node: '', from: 678, to: 847, evidence: '#678 "VOID - Cloud G1" → #847 "SKY VX1" (price1 819.000 = katalog)' },
+  { product: 'poel-modular-cabinet', node: 'Drawer', from: 737, to: 740, evidence: '#737 "POEL - Modular Wardrobe (Drawer)" → #740 "POEL - Modular Cabinet (Drawer)" (price1 3.200.000 = katalog)' },
+];
+function fixId(pid, node, id) {
+  const f = ID_FIXES.find((x) => x.product === pid && x.node === node && x.from === id);
+  return f ? f.to : id;
+}
+
 /** Tambahkan higprodukID ke katalog (mengubah items di tempat, idempoten). Hanya field higprodukID yang disentuh. */
 function annotate(items, index) {
   const st = { products: 0, mapped: 0, local: 0, noShop: 0, missing: [], nodes: 0, nodesMapped: 0, synthetic: 0 };
@@ -64,15 +79,15 @@ function annotate(items, index) {
     const r = index.get(Number(p.shopId));
     if (!r) { st.missing.push(p.id); return; }
     let any = false;
-    st.nodes++; if (set(p, r.top)) { any = true; st.nodesMapped++; }
+    st.nodes++; if (set(p, fixId(p.id, '', r.top))) { any = true; st.nodesMapped++; }
     (p.variants || []).forEach((v) => {
       if (v.auto) { st.synthetic++; (v.subs || []).forEach(() => st.synthetic++); return; }
       const e = r.variants.get(txt(v.key));
-      st.nodes++; if (e && set(v, e.id)) { any = true; st.nodesMapped++; }
+      st.nodes++; if (e && set(v, fixId(p.id, txt(v.key), e.id))) { any = true; st.nodesMapped++; }
       (v.subs || []).forEach((s) => {
         if (s.auto) { st.synthetic++; return; }
         st.nodes++;
-        if (e && set(s, e.subs.get(txt(s.label)))) { any = true; st.nodesMapped++; }
+        if (e && set(s, fixId(p.id, txt(v.key) + '›' + txt(s.label), e.subs.get(txt(s.label))))) { any = true; st.nodesMapped++; }
       });
     });
     if (any) st.mapped++;
@@ -138,4 +153,4 @@ function compare(items, prices, opts) {
   return r;
 }
 
-module.exports = { MAX_ID, idOf, num, validPrice, variantId, shopIndex, annotate, priceNodes, compare };
+module.exports = { MAX_ID, idOf, num, validPrice, variantId, shopIndex, annotate, priceNodes, compare, ID_FIXES, fixId };

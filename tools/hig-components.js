@@ -65,13 +65,13 @@ function analyse(items, M) {
       const st = status.get(p.id + '|' + (n.label || '—'));
       let r;
       if (!web) r = { kind: 'none', reason: 'tanpa harga (melalui penawaran)' };
-      else if (!id) r = { kind: 'locked', reason: 'tanpa higprodukID' };
-      else if (!m) r = { kind: 'locked', reason: 'price1 tidak valid / tidak ada' };
+      else if (!id) r = { kind: 'locked', reason: 'tanpa higprodukID', code: 'missing_mapping' };
+      else if (!m) r = { kind: 'locked', reason: 'price1 tidak valid / tidak ada', code: 'invalid_master' };
       else if (web === m) r = { kind: 'base', baseId: id, add: 0 };
       else if (st && /opsi/.test(st.status)) {
         const add = web - m;
         r = { kind: 'option', baseId: id, add, group: n.scope === 'sub' ? n.node.label : (n.group || n.label), reason: st.cause };
-      } else r = { kind: 'locked', reason: st ? st.status + ' — ' + st.cause : 'selisih tanpa klasifikasi' };
+      } else r = { kind: 'locked', reason: st ? st.status + ' — ' + st.cause : 'selisih tanpa klasifikasi', code: (st && st.code) || 'unexplained' };
       Object.assign(r, { product: p.id, name: p.name, ref: n.ref, label: n.label || '—', web, master: m, id: id || null });
       byRef.set(n.ref, r); rows.push(r);
     }
@@ -82,9 +82,9 @@ function analyse(items, M) {
       const web = n.node.price, add = web != null && b.node.price != null ? web - b.node.price : null;
       let r;
       if (!br || br.kind === 'none') r = { kind: 'none', reason: 'dasar tanpa harga' };
-      else if (n.auto === 'std' && add !== 0) r = { kind: 'locked', reason: 'Seperti foto ≠ harga dasar' };
-      else if (n.auto === 'elite' && !ELITE_ADDS.has(add)) r = { kind: 'locked', reason: 'tambahan Elite ' + rp(add) + ' tidak ada di tabel curate.js' };
-      else if (br.kind === 'locked') r = { kind: 'locked', reason: 'dasar terkunci (' + br.label + ')', from: b.ref, add };
+      else if (n.auto === 'std' && add !== 0) r = { kind: 'locked', reason: 'Seperti foto ≠ harga dasar', code: 'derived_rule' };
+      else if (n.auto === 'elite' && !ELITE_ADDS.has(add)) r = { kind: 'locked', reason: 'tambahan Elite ' + rp(add) + ' tidak ada di tabel curate.js', code: 'derived_rule' };
+      else if (br.kind === 'locked') r = { kind: 'locked', reason: 'dasar terkunci (' + br.label + ')', code: 'base_locked', from: b.ref, add };
       else r = { kind: 'derived', from: b.ref, fromLabel: br.label, add, rule: n.auto === 'std' ? 'std' : 'elite' };
       Object.assign(r, { product: p.id, name: p.name, ref: n.ref, label: n.label, web, auto: n.auto, baseKind: br && br.kind });
       rows.push(r);
@@ -157,7 +157,7 @@ function main() {
   const args = process.argv.slice(2);
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
   const out = opt('--out'), json = opt('--json');
-  const mFile = args[0] || path.join(DATA, 'master-price1-2026-12-16.json');
+  const mFile = args[0] || path.join(DATA, 'master-price1-2026-12-17.json');
   const M = JSON.parse(fs.readFileSync(mFile, 'utf8')).price1;
   const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/products.json'), 'utf8')).items.filter((p) => p.status === 'aktif');
   const rows = analyse(items, M);
