@@ -192,7 +192,9 @@
     'Pembayaran gagal. Silakan coba lagi atau pilih metode lain.': 'Payment failed. Please try again or choose another method.',
     // Tahap C — konfirmasi server & perubahan harga di checkout
     'Harga berubah sejak halaman dibuka. Periksa rincian terbaru lalu setujui untuk mengirim pesanan.': 'Prices have changed since this page was opened. Review the latest details and approve them to place your order.',
-    'Total terbaru': 'Updated total', 'Setujui harga baru & kirim pesanan': 'Approve new prices & place order', 'Batal': 'Cancel', 'tidak berlaku': 'not valid',
+    'Total terbaru': 'Updated total', 'Setujui harga baru & kirim pesanan': 'Approve new prices & place order', 'Batal': 'Cancel',
+    'Harga belum dapat diverifikasi saat ini. Pesanan belum dikirim — coba lagi sebentar lagi.': 'Prices cannot be verified right now. Your order has not been sent — please try again shortly.',
+    'Produk ini tidak lagi tersedia: {x}. Hapus dari tas lalu muat ulang halaman.': 'These items are no longer available: {x}. Remove them from your bag and reload the page.', 'tidak berlaku': 'not valid',
     'Pesanan belum dikirim. Muat ulang halaman untuk melihat harga terbaru.': 'Your order has not been sent. Reload the page to see the latest prices.',
     'Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.': 'Your order has not been saved yet. Check your connection and try again.',
     'Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.': 'Your order could not be processed. Reload the page and try again.',

@@ -74,7 +74,10 @@ test('pesanan valid: 200, respons sama seperti sebelumnya, status pending, total
   assert.equal(x.data.server.status, 'pending');
   assert.equal(x.data.server.shadow.status, 'match');
   assert.equal(x.data.server.shadow.sum.total.server, o.total);
-  assert.equal(x.data.server.shadow.catalog, F.DOC.updated);
+  // Tahap D: jalur legacy ditandai, tidak pernah verified; versi katalog = sha256 products.json (indeks harga)
+  const sha = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'price-index.json'), 'utf8')).src.sha256;
+  assert.deepEqual([x.data.server.path, x.data.server.verified, x.data.server.catalog], ['legacy', false, { sha256: sha }]);
+  assert.equal(x.data.server.shadow.catalog, sha);
 });
 
 test('manipulasi status: paid / completed / status internal dari browser diabaikan → pending', async () => {

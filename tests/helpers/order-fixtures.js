@@ -9,6 +9,19 @@ const DOC = require('../../data/products.json');
 const XC = H.customSpec(require('../../data/pricing.json'));
 const CAT = XOC.prepare(DOC);
 const APP = H.app(CAT.byId, { XPAY: legacy().XPAY, XC });
+// Tahap D — indeks harga dari katalog yang sama (cara build: tools/build-price-index.js)
+const XPI = require('../../shared/price-index.js');
+const BIX = require('../../tools/build-price-index.js');
+const DOC_BUF = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'data', 'products.json'));
+const IDX = XPI.open(BIX.make(DOC_BUF).index);
+/** indeks dari katalog yang diubah fn(items) — { doc, buf, index (JSON), open } */
+function catalogWith(fn) {
+  const doc = JSON.parse(DOC_BUF.toString('utf8'));
+  if (fn) fn(doc.items);
+  const buf = Buffer.from(JSON.stringify(doc, null, 2) + '\n');
+  const { index, text } = BIX.make(buf);
+  return { doc, buf, index, text, open: XPI.open(index) };
+}
 
 const COPLACE_ITEMS = "items: k.lines.map(function (l) { return { id: l.p.id, name: l.p.name, variant: l.c.label, qty: l.q, price: l.c.price, custom: l.custom ? l.e.cfg : undefined, adjust: l.e.pc || undefined, quote: l.quote ? l.e.code : undefined, quoteRef: l.ref }; }),";
 let seq = 0;
@@ -39,4 +52,4 @@ const nodesOf = (p) => {
   (p.variants || []).forEach((v, vi) => { if (!(v.subs || []).length) out.push({ v: vi, s: -1 }); (v.subs || []).forEach((s, si) => out.push({ v: vi, s: si })); });
   return out;
 };
-module.exports = { orderOf, orderC1, nodesOf, CAT, APP, XC, DOC, COPLACE_ITEMS };
+module.exports = { orderOf, orderC1, nodesOf, IDX, catalogWith, DOC_BUF, CAT, APP, XC, DOC, COPLACE_ITEMS };

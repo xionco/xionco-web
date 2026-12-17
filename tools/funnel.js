@@ -4,7 +4,10 @@
    Tahap B (16-12-2026), sama dengan worker: status selalu 'pending', ID yang sudah ada → 409 tanpa mengubah data lama,
    data = { v: 2, client, server: { status, at, shadow } } (shadow = shared/order-shadow.js, tidak authoritative).
    Tahap C (17-12-2026), sama dengan worker: payload ver 'c1' diverifikasi dulu (shared/order-verify.js) → 400 payload /
-   409 price_changed / 200 { ok, id, ref, verify, value, eid }; 409 duplikat membawa mine. data = { v: 3, client, server: { …, verify } }. */
+   409 price_changed / 200 { ok, id, ref, verify, value, eid }; 409 duplikat membawa mine. data = { v: 3, client, server: { …, verify } }.
+   Tahap D (17-12-2026), sama dengan worker: harga dari data/price-index.json (sha256 harus cocok dengan data/products.json) →
+   indeks hilang / rusak / basi atau masterPrice nyala = 503 verify_unavailable · jenis item ditentukan server · 409 item_unavailable ·
+   data = { v: 4, client, server: { status, at, eid, path: 'c1', snapshot } } · browser lama: server.path 'legacy', verified false. */
 const fs = require('fs');
 const path = require('path');
 const FILE = process.env.XIONCO_FUNNEL_FILE || path.join(__dirname, '..', 'data', 'private', 'funnel.json');   // test: file sementara
@@ -12,43 +15,57 @@ const XOC = require('../shared/order-calc.js');
 const XCR = require('../shared/checkout-rules.js');
 const XOS = require('../shared/order-shadow.js');
 const XOV = require('../shared/order-verify.js');
+const XPI = require('../shared/price-index.js');
+const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
-// katalog lokal yang sama dengan yang dibaca browser (dibaca ulang tiap pesanan → perubahan katalog langsung terlihat)
-function catalogOf() {
-  const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'products.json'), 'utf8'));
+// Tahap D — indeks harga + versi katalog (dibaca ulang tiap pesanan → perubahan langsung terlihat). Test: XIONCO_PRICE_INDEX = file lain.
+function priceIndexOf() {
+  const fail = (reason) => { throw Object.assign(new Error(reason), { reason }); };
+  let text, buf;
+  try { buf = fs.readFileSync(path.join(ROOT, 'data', 'products.json')); } catch (e) { fail('catalog_unavailable'); }
+  try { text = fs.readFileSync(process.env.XIONCO_PRICE_INDEX || path.join(ROOT, 'data', 'price-index.json'), 'utf8'); } catch (e) { fail('index_missing'); }
+  let ix; try { ix = JSON.parse(text); } catch (e) { fail('index_corrupt'); }
+  if (XPI.check(ix).length) fail('index_corrupt');
+  const sha256 = crypto.createHash('sha256').update(XPI.canon(buf)).digest('hex');
+  if (ix.src.sha256 !== sha256) fail('index_stale');
   let feat = null; try { feat = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'features.json'), 'utf8')).features || null; } catch (e) {}
-  return { catalog: XOC.prepare(doc), features: feat, updated: doc.updated || null };
+  return { index: XPI.open(ix), sha256, features: feat };
 }
-// Tahap C — payload ver 'c1'
 function orderC1(res, send, b, o) {
   const bad = XOV.validate(o);
   if (bad.length) return send(res, 400, { ok: false, error: 'payload', id: o.id, detail: bad.slice(0, 20) });
-  let c = null; try { c = catalogOf(); } catch (e) { c = null; }
-  const v = XOV.check(o, { catalog: c && c.catalog, rules: XCR, features: c && c.features });
+  let c; try { c = priceIndexOf(); } catch (e) { return send(res, 503, { ok: false, error: 'verify_unavailable', id: o.id, reason: e.reason || 'error' }); }
+  if (c.features && c.features.masterPrice) return send(res, 503, { ok: false, error: 'verify_unavailable', id: o.id, reason: 'masterPrice' });
+  const v = XOV.check(o, { index: c.index, rules: XCR });
+  if (v.bad.length) return send(res, 400, { ok: false, error: 'payload', id: o.id, detail: v.bad.slice(0, 20) });
+  if (v.unavailable.length) return send(res, 409, { ok: false, error: 'item_unavailable', id: o.id, items: v.unavailable.slice(0, 50) });
   if (!v.ok) return send(res, 409, { ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
-    items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason, unit: x.unit, expect: x.expect })) });
+    items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason || null, unit: x.unit, expect: x.expect })) });
   const db = load(), old = db.orders.find((x) => x.id === o.id);
   if (old) {
-    const d = old.data || {}, mine = !!(d.v === 3 && old.vid === b.vid && old.ref === b.ref && JSON.stringify(d.client.items) === JSON.stringify(o.items));
+    const d = old.data || {}, mine = !!((d.v === 3 || d.v === 4) && old.vid === b.vid && old.ref === b.ref && JSON.stringify(d.client.items) === JSON.stringify(o.items));
     const r = { ok: false, error: 'duplikat', id: o.id, mine };
-    if (mine) Object.assign(r, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
+    if (mine && d.v === 4) { const sn = d.server.snapshot; Object.assign(r, { ref: old.ref, verify: sn.verified ? 'verified' : 'partial', value: sn.verified ? sn.total : null, eid: d.server.eid || '' }); }
+    else if (mine) Object.assign(r, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
     return send(res, 409, r);
   }
   const at = new Date().toISOString(), src = o.src && typeof o.src === 'object' ? o.src : {}, eid = /^[A-Za-z0-9_.-]{1,64}$/.test(b.eid || '') ? b.eid : '';
-  const value = v.calc ? v.calc.total : null;
-  db.orders.push({ id: o.id, at, vid: b.vid, ref: b.ref, total: v.next.total, status: 'pending', first: src.first || null, last: src.last || null,
-    data: { v: 3, client: o, server: { status: 'pending', at, eid, verify: { v: XOV.VER, status: v.status, calc: v.calc, agreed: v.next, items: v.items, unverified: v.unverified, catalog: c ? c.updated : null } } } });
+  const snap = XOV.snapshot(o, v, { at, index: c.index, rules: XCR }), value = snap.verified ? snap.total : null;
+  db.orders.push({ id: o.id, at, vid: b.vid, ref: b.ref, total: snap.total, status: 'pending', first: src.first || null, last: src.last || null,
+    data: { v: 4, client: o, server: { status: 'pending', at, eid, path: 'c1', snapshot: snap } } });
   save(db);
-  send(res, 200, { ok: true, id: o.id, ref: b.ref, verify: v.status, value, eid });
+  send(res, 200, { ok: true, id: o.id, ref: b.ref, verify: snap.verified ? 'verified' : 'partial', value, eid });
 }
 // shadow memakai file katalog lokal yang sama dengan yang dibaca browser
 function shadowOf(o) {
   try {
     const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'products.json'), 'utf8'));
     let feat = null; try { feat = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'features.json'), 'utf8')).features || null; } catch (e) {}
-    const sh = XOS.shadow(o, { catalog: XOC.prepare(doc), rules: XCR, features: feat }); sh.catalog = doc.updated || null; return sh;
+    const sh = XOS.shadow(o, { catalog: XOC.prepare(doc), rules: XCR, features: feat }); sh.catalog = catalogVer().sha256 || doc.updated || null; return sh;
   } catch (e) { return { v: XOS.VERSION, status: 'error', error: String(e && e.message || e).slice(0, 200) }; }
 }
+// versi katalog untuk jalur legacy (tidak pernah menolak browser lama)
+function catalogVer() { try { return { sha256: priceIndexOf().sha256 }; } catch (e) { return { sha256: null, error: e.reason || 'error' }; } }
 const EVENTS = ['PageView', 'ViewContent', 'AddToWishlist', 'AddToCart', 'InitiateCheckout', 'Lead', 'Contact', 'CompleteRegistration', 'Purchase', 'Compare'];
 const REF = /^W-[A-Z0-9]{6}$/, VID = /^V[A-Z0-9]{8,24}$/;
 
@@ -80,7 +97,7 @@ function handle(req, res, p, send, isLocalHost) {
     if (db.orders.some((x) => x.id === o.id)) return send(res, 409, { ok: false, error: 'duplikat', id: o.id });
     const at = new Date().toISOString(), src = o.src && typeof o.src === 'object' ? o.src : {};
     db.orders.push({ id: o.id, at, vid: b.vid, ref: b.ref, total: Math.round(+o.total || 0), status: 'pending', first: src.first || null, last: src.last || null,
-      data: { v: 2, client: o, server: { status: 'pending', at, shadow: shadowOf(o) } } }); save(db);
+      data: { v: 2, client: o, server: { status: 'pending', at, path: 'legacy', verified: false, catalog: catalogVer(), shadow: shadowOf(o) } } }); save(db);
     send(res, 200, { ok: true, id: o.id, ref: b.ref });
   });
   const m = p.match(/^\/api\/ref\/(W-[A-Z0-9]{6})$/);

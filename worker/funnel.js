@@ -15,6 +15,13 @@
                       (mine: true bila kiriman ulang isi yang sama dari pengunjung yang sama). Lead CAPI: event_id dari browser, value =
                       total server bila semua item terverifikasi, tanpa value bila ada item yang belum bisa dihitung server.
                       Payload tanpa ver (browser lama) → jalur Tahap B di atas, tidak berubah.
+                      Tahap D (17-12-2026, verifier 'd1'): harga dari indeks hasil build data/price-index.json (shared/price-index.js),
+                      versi katalog = sha256 data/products.json yang sedang dipublish. Indeks hilang / rusak / basi, katalog tak terbaca,
+                      atau fitur masterPrice nyala → 503 verify_unavailable (pesanan baru ditolak sementara, TANPA harga browser).
+                      Jenis item ditentukan server & identitas item terikat (manipulasi → 400 payload); produk/varian/kit/modul yang
+                      tidak ada → 409 item_unavailable. Disimpan: data = { v: 4, client, server: { status, at, eid, path: 'c1', snapshot } }
+                      (snapshot = rincian harga + versi katalog & kalkulator, ditulis sekali). Browser lama tetap diterima lewat jalur
+                      legacy yang ditandai: server.path 'legacy', verified false, server.catalog = versi katalog saat diterima.
    GET  /api/ref/KODE (header x-admin-key)                                   → sumber, event & pesanan untuk kode itu
 
    Kunci (Cloudflare › Workers › xionco-web › Settings › Variables, semua kosong = dummy):
@@ -26,7 +33,8 @@
 import XOC from '../shared/order-calc.js';        // kalkulator pesanan (sama dengan browser, Tahap A)
 import XCR from '../shared/checkout-rules.js';    // promo, ongkir, pasang
 import XOS from '../shared/order-shadow.js';      // shadow calculation (Tahap B)
-import XOV from '../shared/order-verify.js';      // verifikasi payload checkout c1 (Tahap C)
+import XOV from '../shared/order-verify.js';      // verifikasi payload checkout c1 (Tahap C) — verifier d1 (Tahap D)
+import XPI from '../shared/price-index.js';       // indeks harga ringkas hasil build (Tahap D)
 
 export const FUNNEL_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS funnel_event (
@@ -77,15 +85,42 @@ async function capi(env, req, ev) {
   return { status: r.status };
 }
 
-/* katalog untuk shadow — file statis yang sama dengan yang dibaca browser (data/products.json, data/features.json), cache 5 menit per isolate */
+/* file statis yang sama dengan yang dibaca browser; cache 5 menit per isolate, kegagalan TIDAK di-cache (permintaan berikutnya mencoba lagi) */
 const CAT_TTL = 5 * 60 * 1000;
-let catCache = null;
-export const _resetCatalog = () => { catCache = null; };
-async function asset(env, origin, path) {
+let catCache = null, ixCache = null;
+export const _resetCatalog = () => { catCache = null; ixCache = null; };
+async function fetchAsset(env, origin, path) {
   const r = await env.ASSETS.fetch(new Request(origin + path));
-  if (!r.ok) throw new Error(path + ' ' + r.status);
-  return r.json();
+  if (!r.ok) throw Object.assign(new Error(path + ' ' + r.status), { reason: path === '/data/price-index.json' ? 'index_missing' : 'catalog_unavailable' });
+  return r;
 }
+const asset = (env, origin, path) => fetchAsset(env, origin, path).then((r) => r.json());
+const fail = (reason, e) => Object.assign(new Error(reason + (e ? ': ' + str(e.message || e, 120) : '')), { reason });
+const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+/* Tahap D — indeks harga + versi katalog. CPU: parse indeks (±100 KB) + sha256 products.json (native); katalog 1,2 MB TIDAK di-parse. */
+/* Aset statis tidak berubah selama satu versi Worker (deploy baru = isolate baru) → cache 1 jam, bukan 5 menit, agar parse + sha256
+   tidak dibayar ulang tiap 5 menit; batas 1 jam hanya pengaman. */
+const IX_TTL = 60 * 60 * 1000;
+function priceIndexOf(env, origin) {
+  if (ixCache && Date.now() - ixCache.at < IX_TTL) return ixCache.p;
+  const p = Promise.all([
+    fetchAsset(env, origin, '/data/price-index.json').then((r) => r.text()),
+    fetchAsset(env, origin, '/data/products.json').then((r) => r.arrayBuffer()),
+    asset(env, origin, '/data/features.json').catch(() => null)
+  ]).catch((e) => { throw e.reason ? e : fail('catalog_unavailable', e); }).then(async ([text, buf, feat]) => {
+    let ix;
+    try { ix = JSON.parse(text); } catch (e) { throw fail('index_corrupt', e); }
+    const bad = XPI.check(ix);
+    if (bad.length) throw fail('index_corrupt', bad.join(','));
+    const sha256 = hex(await crypto.subtle.digest('SHA-256', XPI.canon(buf)));
+    if (ix.src.sha256 !== sha256) throw fail('index_stale');   // products.json berubah tanpa membangun ulang indeks
+    return { index: XPI.open(ix), sha256, features: feat && feat.features ? feat.features : feat || null };
+  });
+  ixCache = { at: Date.now(), p };
+  p.catch(() => { if (ixCache && ixCache.p === p) ixCache = null; });
+  return p;
+}
+/* katalog penuh — hanya untuk shadow jalur legacy (setelah respons, di waitUntil) */
 function catalogOf(env, origin) {
   if (catCache && Date.now() - catCache.at < CAT_TTL) return catCache.p;
   const p = Promise.all([asset(env, origin, '/data/products.json'), asset(env, origin, '/data/features.json').catch(() => null)]).then(([doc, feat]) => ({
@@ -102,7 +137,7 @@ export async function shadowOrder(env, origin, o, server) {
   try {
     const c = await catalogOf(env, origin);
     sh = XOS.shadow(o, { catalog: c.catalog, rules: XCR, features: c.features });
-    sh.catalog = c.updated;
+    sh.catalog = server.catalog ? server.catalog.sha256 : c.updated;
   } catch (e) { sh = { v: XOS.VERSION, status: 'error', error: str(e && e.message || e, 200) }; }
   await env.DB.prepare("UPDATE funnel_order SET data = ?2 WHERE id = ?1 AND json_extract(data, '$.server.shadow.status') = 'queued'")
     .bind(o.id, envelope(o, Object.assign({}, server, { shadow: sh }))).run();
@@ -115,28 +150,36 @@ async function duplicate(env, json, b, o) {
   const old = await env.DB.prepare('SELECT vid, ref, data FROM funnel_order WHERE id = ?1').bind(o.id).first();
   let d = null; try { d = old ? JSON.parse(old.data) : null; } catch (e) { d = null; }
   // kiriman ulang dari pengunjung yang sama dengan isi yang sama (respons pertama hilang di jaringan) → browser boleh menganggapnya tersimpan
-  const mine = !!(old && d && d.v === 3 && old.vid === b.vid && old.ref === b.ref && JSON.stringify(d.client.items) === JSON.stringify(o.items));
+  const mine = !!(old && d && (d.v === 3 || d.v === 4) && old.vid === b.vid && old.ref === b.ref && JSON.stringify(d.client.items) === JSON.stringify(o.items));
   const res = { ok: false, error: 'duplikat', id: o.id, mine };
-  if (mine) Object.assign(res, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
+  if (mine && d.v === 4) { const sn = d.server.snapshot; Object.assign(res, { ref: old.ref, verify: sn.verified ? 'verified' : 'partial', value: sn.verified ? sn.total : null, eid: d.server.eid || '' }); }
+  else if (mine) Object.assign(res, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
   return json(res, 409);
 }
 async function orderC1(req, env, url, ctx, json, b, o) {
   const bad = XOV.validate(o);
   if (bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: bad.slice(0, 20) }, 400);
-  let c = null;
-  try { c = await catalogOf(env, url.origin); } catch (e) { c = null; }   // katalog tak terbaca → semua item 'unverified' (catalog), checkout tetap jalan
-  const v = XOV.check(o, { catalog: c && c.catalog, rules: XCR, features: c && c.features });
+  let c;
+  try { c = await priceIndexOf(env, url.origin); }
+  catch (e) {
+    console.error('[order] verifikasi harga tidak tersedia:', e.reason || 'error', str(e.message, 200));   // terlihat di log Workers
+    return json({ ok: false, error: 'verify_unavailable', id: o.id, reason: e.reason || 'error' }, 503);
+  }
+  if (c.features && c.features.masterPrice) return json({ ok: false, error: 'verify_unavailable', id: o.id, reason: 'masterPrice' }, 503);   // harga master belum dihitung server (Tahap F)
+  const v = XOV.check(o, { index: c.index, rules: XCR });
+  if (v.bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: v.bad.slice(0, 20) }, 400);
+  if (v.unavailable.length) return json({ ok: false, error: 'item_unavailable', id: o.id, items: v.unavailable.slice(0, 50) }, 409);
   if (!v.ok) return json({ ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
-    items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason, unit: x.unit, expect: x.expect })) }, 409);
-  const eid = b.eid && EID.test(b.eid) ? b.eid : '', value = v.calc ? v.calc.total : null, src = o.src && typeof o.src === 'object' ? o.src : {};
-  const server = { status: 'pending', at: new Date().toISOString(), eid,
-    verify: { v: XOV.VER, status: v.status, calc: v.calc, agreed: v.next, items: v.items, unverified: v.unverified, catalog: c ? c.updated : null } };
+    items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason || null, unit: x.unit, expect: x.expect })) }, 409);
+  const at = new Date().toISOString(), eid = b.eid && EID.test(b.eid) ? b.eid : '', src = o.src && typeof o.src === 'object' ? o.src : {};
+  const snap = XOV.snapshot(o, v, { at, index: c.index, rules: XCR }), value = snap.verified ? snap.total : null;
+  const server = { status: 'pending', at, eid, path: 'c1', snapshot: snap };
   const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
-    .bind(o.id, b.vid, b.ref, v.next.total, server.status, touch(src.first), touch(src.last), JSON.stringify({ v: 3, client: o, server })).first();
+    .bind(o.id, b.vid, b.ref, snap.total, server.status, touch(src.first), touch(src.last), JSON.stringify({ v: 4, client: o, server })).first();
   if (!row) return duplicate(env, json, b, o);
   const cu = o.customer || {};
   ctx.waitUntil(capi(env, req, { name: 'Lead', eid, url: b.url, fbp: b.fbp, fbc: b.fbc, vid: b.vid, phone: cu.phone, email: cu.email, custom: leadData(o, value) }).catch(() => null));
-  return json({ ok: true, id: o.id, ref: b.ref, verify: v.status, value, eid });
+  return json({ ok: true, id: o.id, ref: b.ref, verify: snap.verified ? 'verified' : 'partial', value, eid });
 }
 
 async function body(req, max) {
@@ -168,7 +211,9 @@ export async function funnel(req, env, url, ctx, json, setup) {
     if (o.ver !== undefined) return orderC1(req, env, url, ctx, json, b, o);   // browser baru (Tahap C)
     const total = Math.round(+o.total || 0), src = o.src && typeof o.src === 'object' ? o.src : {};
     // status ditentukan server — status dari browser (mis. 'paid') diabaikan, tetap terlihat di data.client.status untuk audit
-    const server = { status: 'pending', at: new Date().toISOString(), shadow: { status: 'queued' } };
+    // Tahap D: jalur legacy ditandai — tidak pernah dianggap verified; versi katalog dicatat bila tersedia (gagal → null, pesanan tetap diterima)
+    const cv = await priceIndexOf(env, url.origin).then((c) => ({ sha256: c.sha256 }), (e) => ({ sha256: null, error: e.reason || 'error' }));
+    const server = { status: 'pending', at: new Date().toISOString(), path: 'legacy', verified: false, catalog: cv, shadow: { status: 'queued' } };
     // tidak menimpa: ID yang sudah ada → 409, data lama utuh, tanpa event Lead
     const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
       .bind(o.id, b.vid, b.ref, total, server.status, touch(src.first), touch(src.last), envelope(o, server)).first();
@@ -176,7 +221,7 @@ export async function funnel(req, env, url, ctx, json, setup) {
     const c = o.customer || {};
     const lead = capi(env, req, { name: 'Lead', eid: b.eid, url: b.url, fbp: b.fbp, fbc: b.fbc, vid: b.vid, phone: c.phone, email: c.email,
       custom: { currency: 'IDR', value: total, content_ids: (Array.isArray(o.items) ? o.items : []).slice(0, 20).map((i) => str(i && i.id, 60)), content_type: 'product' } }).catch(() => null);
-    // shadow SETELAH Lead: membaca katalog ±30 ms CPU saat cold start — bila batas CPU tercapai, pesanan & Lead sudah aman, shadow tetap 'queued'
+    // shadow SETELAH Lead: membaca katalog penuh ±20–30 ms CPU — bila batas CPU tercapai, pesanan & Lead sudah aman, shadow tetap 'queued'
     ctx.waitUntil(lead.then(() => shadowOrder(env, url.origin, o, server)).catch(() => null));
     return json({ ok: true, id: o.id, ref: b.ref });
   }

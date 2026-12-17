@@ -25,6 +25,7 @@ const shopImg = require('./shopimg');   // foto referensi xionco.shop (Developer
 const specsApi = require('./specs');   // ukuran & material produk (Developer Settings › Ukuran & material)
 const gitver = require('./gitver');   // Developer Settings › Versi › Versi git (dipasang ke v5-b)
 const woodApi = require('./wood');   // kayu koleksi (Developer Settings › Kayu koleksi)   // aset material untuk direview (Developer Settings › Aset material)
+const priceIndex = require('./build-price-index');   // data/price-index.json (Tahap D)
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 5173;
@@ -134,7 +135,10 @@ function api(req, res, p) {
       try {
         backup(name, file);
         writeAtomic(file, JSON.stringify(data, null, 2) + '\n');
-        send(res, 200, { ok: true, saved: path.relative(ROOT, file).split(path.sep).join('/'), at: Date.now() });
+        // Tahap D: katalog berubah → indeks harga dibangun ulang (tanpa indeks yang cocok /api/order menolak sementara pesanan baru)
+        let index = null;
+        if (name === 'products') { try { index = priceIndex.write(); } catch (e) { index = { error: e.message }; console.error('[price-index] gagal dibangun ulang:', e.message); } }
+        send(res, 200, { ok: true, saved: path.relative(ROOT, file).split(path.sep).join('/'), at: Date.now(), index: index });
       } catch (e) { send(res, 500, { ok: false, error: e.message }); }
     });
     return;

@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 import { FUNNEL_SCHEMA } from '../../worker/funnel.js';
+const F = createRequire(import.meta.url)('./order-fixtures.js');
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ORIGIN = 'https://xionco.example';
@@ -42,6 +44,11 @@ export function capiSpy(pass) {
 }
 export const rowOf = (env, id) => { const r = env.DB.raw.prepare('SELECT * FROM funnel_order WHERE id = ?').get(id); return r ? { ...r, data: JSON.parse(r.data) } : null; };
 export const countOf = (env) => Number(env.DB.raw.prepare('SELECT COUNT(*) n FROM funnel_order').get().n);
+/** Tahap D — katalog yang berubah BESERTA indeks harga yang dibangun ulang (deploy normal) → override ASSETS */
+export function catalogWith(fn) {
+  const c = F.catalogWith(fn);
+  return { '/data/products.json': () => new Response(c.buf, { status: 200 }), '/data/price-index.json': () => new Response(c.text, { status: 200 }), _c: c };
+}
 /** katalog publish yang berubah: fn(items) mengubah salinan data/products.json */
 export function productsWith(fn) {
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'products.json'), 'utf8'));

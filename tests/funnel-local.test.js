@@ -59,12 +59,15 @@ test('lokal: tidak sah → 400 tanpa menyimpan; /api/ref membaca kolom yang sama
 /* Tahap C — payload ver 'c1' di server lokal (kontrak sama dengan worker) */
 const c1 = (extra) => F.orderC1([{ id: 'kyrios', v: 6, s: -1, q: 1 }, { id: 'vazratrack', v: 0, s: -1, q: 1, kit: { rail: 50, eu: 1, usb: 0 } }], { zone: 'jatim', install: true }, extra);
 
-test('lokal c1: harga sama → 200 verified + value + eid; tersimpan v3', async () => {
+test('lokal c1: harga sama → 200 verified + value + eid; tersimpan v4 + snapshot + versi katalog', async () => {
   const o = c1();
   const r = await call('/api/order', payload(o));
   assert.deepEqual(r, { status: 200, json: { ok: true, id: o.id, ref: 'W-ABC123', verify: 'verified', value: o.expect.total, eid: 'lea-1' } });
   const x = db().orders.find((y) => y.id === o.id);
-  assert.equal(x.data.v, 3); assert.equal(x.data.server.verify.status, 'verified'); assert.equal(x.total, o.expect.total);
+  assert.equal(x.data.v, 4); assert.equal(x.data.server.path, 'c1'); assert.equal(x.total, o.expect.total);
+  const sn = x.data.server.snapshot;
+  assert.equal(sn.verified, true); assert.equal(sn.total, o.expect.total);
+  assert.equal(sn.catalog.sha256, require('crypto').createHash('sha256').update(F.DOC_BUF).digest('hex'));
 });
 
 test('lokal c1: angka browser tidak cocok → 409 price_changed (tidak disimpan); disetujui → 200; kiriman ulang → 409 mine', async () => {
@@ -87,6 +90,35 @@ test('lokal c1: payload tidak lengkap → 400 payload', async () => {
   const o = c1(); delete o.items[1].sel;
   const r = await call('/api/order', payload(o));
   assert.equal(r.status, 400); assert.equal(r.json.error, 'payload'); assert.ok(r.json.detail.includes('items[1].sel'));
+});
+
+test('lokal: indeks hilang / rusak / basi → 503 verify_unavailable (c1); browser lama tetap diterima & ditandai legacy', async () => {
+  const dir = path.dirname(FILE), good = fs.readFileSync(path.join(__dirname, '..', 'data', 'price-index.json'), 'utf8'), stale = JSON.parse(good);
+  stale.src.sha256 = '0'.repeat(64);
+  const cases = [['index_missing', null], ['index_corrupt', '{"v":'], ['index_stale', JSON.stringify(stale)]];
+  try {
+    for (const [reason, text] of cases) {
+      const ix = path.join(dir, 'ix-' + reason + '.json');
+      if (text != null) fs.writeFileSync(ix, text);
+      process.env.XIONCO_PRICE_INDEX = ix;
+      const n = db().orders.length;
+      const r = await call('/api/order', payload(c1()));
+      assert.deepEqual([r.status, r.json.error, r.json.reason], [503, 'verify_unavailable', reason]);
+      assert.equal(db().orders.length, n);
+      const o = order(), l = await call('/api/order', payload(o));
+      assert.equal(l.status, 200, 'browser lama tidak ditolak');
+      const x = db().orders.find((y) => y.id === o.id);
+      assert.deepEqual([x.data.server.path, x.data.server.verified, x.data.server.catalog], ['legacy', false, { sha256: null, error: reason }]);
+    }
+  } finally { delete process.env.XIONCO_PRICE_INDEX; }
+});
+
+test('lokal c1: manipulasi jenis item → 400; produk hilang dari katalog → 409 item_unavailable', async () => {
+  const o = c1(); o.items[0].sel = { t: 'custom' };
+  assert.deepEqual([(await call('/api/order', payload(o))).status], [400]);
+  const g = c1(); g.items[0].sel.vk = 'TIDAK-ADA';
+  const r = await call('/api/order', payload(g));
+  assert.deepEqual([r.status, r.json.error, r.json.items[0].reason], [409, 'item_unavailable', 'sel']);
 });
 
 test.after(() => fs.rmSync(path.dirname(FILE), { recursive: true, force: true }));

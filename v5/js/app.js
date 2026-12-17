@@ -2991,9 +2991,15 @@
         return;
       }
       if (r.error === 'duplikat' && s.tries < 2) { s.tries++; s.order.id = orderId(); coSend(s); return; }   // ID sudah dipakai pesanan lain: ID baru, isi & harga tetap
-      if (!r.error || r.error === 'server') coState.failed = s;   // jaringan / server: kirim ulang pesanan yang sama
+      // jaringan / server / verifikasi harga sementara tidak tersedia (503): kirim ulang pesanan yang SAMA
+      if (!r.error || r.error === 'server' || r.error === 'verify_unavailable') coState.failed = s;
       renderCo(true);
-      var n = $('#payNote'); n.textContent = r.error === 'payload' || r.error === 'isi' ? T('Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.') : T('Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.'); n.classList.add('is-err');
+      var n = $('#payNote'), msg;
+      if (r.error === 'payload' || r.error === 'isi') msg = T('Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.');
+      else if (r.error === 'verify_unavailable') msg = T('Harga belum dapat diverifikasi saat ini. Pesanan belum dikirim — coba lagi sebentar lagi.');
+      else if (r.error === 'item_unavailable') msg = T('Produk ini tidak lagi tersedia: {x}. Hapus dari tas lalu muat ulang halaman.', { x: (r.items || []).map(function (x) { var it = s.order.items[x.i]; return it ? it.name + (it.variant ? ' · ' + it.variant : '') : x.name; }).join(', ') });
+      else msg = T('Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.');
+      n.textContent = msg; n.classList.add('is-err');
     });
   }
   function coSaved(s, r) {
@@ -3009,6 +3015,7 @@
   function coAccept() {
     var c = coState.chg; if (!c) return;
     var o = c.s.order, n = c.r.next;
+    o.accepted = { from: o.expect.total };   // dicatat di snapshot server: pembeli menyetujui rincian terbaru (dari total lama ini)
     o.items.forEach(function (it, i) { it.price = n.items[i]; });
     o.subtotal = n.subtotal; o.discount = n.discount; o.shipping = n.shipping; o.install = n.install; o.total = n.total;
     o.expect = orderExpect(o);
