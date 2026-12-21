@@ -25,6 +25,7 @@ const shopImg = require('./shopimg');   // foto referensi xionco.shop (Developer
 const specsApi = require('./specs');   // ukuran & material produk (Developer Settings › Ukuran & material)
 const gitver = require('./gitver');   // Developer Settings › Versi › Versi git (dipasang ke v5-b)
 const woodApi = require('./wood');   // kayu koleksi (Developer Settings › Kayu koleksi)   // aset material untuk direview (Developer Settings › Aset material)
+const priceIndex = require('./build-price-index');   // data/price-index.json (Tahap D)
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 5173;
@@ -84,10 +85,22 @@ function listAssets() {
   return out;
 }
 
+/* /api/master-price lokal: modul worker yang sama + cache memori bersama dengan verifikasi /api/order (tools/master-price-local.js).
+   Isi env MASTER_PRICE_URL + MASTER_PRICE_KEY (≥ 32 karakter) sebelum `node tools/serve.js`; kosong → 503 → harga statis.
+   MASTER_PRICE_CACHE=0 → tanpa cache (uji perubahan price1 langsung). */
+const masterLocal = require('./master-price-local');
+function masterPriceLocal(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  masterLocal.handle(new Request(url, { method: req.method }), url)
+    .then((r) => r.text().then((t) => { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(t); }))
+    .catch((e) => send(res, 500, { ok: false, error: 'server' }));
+}
+
 function api(req, res, p) {
   if (p === '/api/t' || p === '/api/order' || p.indexOf('/api/ref/') === 0) return funnelApi.handle(req, res, p, send, isLocalHost);
   if (p.indexOf('/api/pub/') === 0 || p === '/api/quotes' || p.indexOf('/api/quotes/') === 0) return quotes.handle(req, res, p, send, isLocalHost);   // publik + admin penawaran
-  if (!isLocalHost(req)) return send(res, 403, { ok: false, error: 'Hanya dari localhost' });
+  if (p === '/api/master-price') return masterPriceLocal(req, res);   // harga Master HIG — modul worker yang sama (MASTER_PRICE_URL dari env)
+  if (!isLocalHost(req))return send(res, 403, { ok: false, error: 'Hanya dari localhost' });
   // penulisan butuh header khusus → permintaan dari situs lain diblokir browser (CORS)
   if (req.method !== 'GET' && req.headers['x-xionco'] !== '1') return send(res, 403, { ok: false, error: 'Header tidak valid' });
 
@@ -123,7 +136,10 @@ function api(req, res, p) {
       try {
         backup(name, file);
         writeAtomic(file, JSON.stringify(data, null, 2) + '\n');
-        send(res, 200, { ok: true, saved: path.relative(ROOT, file).split(path.sep).join('/'), at: Date.now() });
+        // Tahap D: katalog berubah → indeks harga dibangun ulang (tanpa indeks yang cocok /api/order menolak sementara pesanan baru)
+        let index = null;
+        if (name === 'products') { try { index = priceIndex.write(); } catch (e) { index = { error: e.message }; console.error('[price-index] gagal dibangun ulang:', e.message); } }
+        send(res, 200, { ok: true, saved: path.relative(ROOT, file).split(path.sep).join('/'), at: Date.now(), index: index });
       } catch (e) { send(res, 500, { ok: false, error: e.message }); }
     });
     return;

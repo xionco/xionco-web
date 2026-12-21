@@ -1,0 +1,21 @@
+diff --git a/src/routers/index.js b/src/routers/index.js
+index 4a0a6e3..95c8052 100644
+--- a/src/routers/index.js
++++ b/src/routers/index.js
+@@ -59,6 +59,8 @@ import texteditor from "../routers/texteditorcode.js";
+ import setup from "../routers/setupcode.js";
+ import maintenance from "../routers/maintenancecode.js";
+ import itproject from "../routers/itproject/itproject-0.js";
++// Harga Master (databaseallitem.price1) untuk situs XIONCO — publik, read-only, NON-ITCC.
++import publicMasterPrice from "../routers/publicmasterpricecode.js";
+ 
+ export const registerRoutes = (app) => {
+   app.get("/", abasic);
+@@ -83,6 +85,7 @@ export const registerRoutes = (app) => {
+   app.use("/statistik", statistik);
+   app.use("/viewers", viewers);
+   app.use("/uploadmultiimage", uploadmultiimage);
++  app.use("/api/public/master-price", publicMasterPrice); // GET saja, sebelum router /api lain
+   app.use("/api", rekrutmenKandidat); // rute pelamar (/api/akun, /apply, /bantuan, /daftar, /portal) harus sebelum router /api biasa
+   app.use("/api", api);
+   app.use("/uploadimagefolder", uploadimagefolder);

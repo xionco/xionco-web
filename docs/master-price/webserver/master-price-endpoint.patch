@@ -1,0 +1,754 @@
+diff --git a/.env.example b/.env.example
+index 3adc0a6..012abbe 100644
+--- a/.env.example
++++ b/.env.example
+@@ -40,6 +40,13 @@ AUTH_COOKIE_SECRET_LOCAL=
+ AUTH_COOKIE_SECRET_BETA=
+ AUTH_COOKIE_SECRET_PRODUCTION=
+ 
++# Kunci GET /api/public/master-price (harga Master untuk situs XIONCO, dipanggil Cloudflare Worker xionco-web).
++# WAJIB >= 32 karakter; kosong / terlalu pendek = endpoint mati (503). Nilai yang sama diisi sebagai secret
++# MASTER_PRICE_KEY di worker. Generate per environment dengan: openssl rand -hex 32
++PUBLIC_MASTER_PRICE_KEY_LOCAL=
++PUBLIC_MASTER_PRICE_KEY_BETA=
++PUBLIC_MASTER_PRICE_KEY_PRODUCTION=
++
+ # Login By Phone (OTP lewat WhatsApp). Satu webhook dipakai di SEMUA
+ # environment (local/beta/production) — tidak ada mode dry-run, semua
+ # environment benar-benar mengirim pesan WhatsApp sungguhan (di luar
+diff --git a/src/routers/index.js b/src/routers/index.js
+index 4a0a6e3..95c8052 100644
+--- a/src/routers/index.js
++++ b/src/routers/index.js
+@@ -59,6 +59,8 @@ import texteditor from "../routers/texteditorcode.js";
+ import setup from "../routers/setupcode.js";
+ import maintenance from "../routers/maintenancecode.js";
+ import itproject from "../routers/itproject/itproject-0.js";
++// Harga Master (databaseallitem.price1) untuk situs XIONCO — publik, read-only, NON-ITCC.
++import publicMasterPrice from "../routers/publicmasterpricecode.js";
+ 
+ export const registerRoutes = (app) => {
+   app.get("/", abasic);
+@@ -83,6 +85,7 @@ export const registerRoutes = (app) => {
+   app.use("/statistik", statistik);
+   app.use("/viewers", viewers);
+   app.use("/uploadmultiimage", uploadmultiimage);
++  app.use("/api/public/master-price", publicMasterPrice); // GET saja, sebelum router /api lain
+   app.use("/api", rekrutmenKandidat); // rute pelamar (/api/akun, /apply, /bantuan, /daftar, /portal) harus sebelum router /api biasa
+   app.use("/api", api);
+   app.use("/uploadimagefolder", uploadimagefolder);
+diff --git a/src/routers/publicmasterpricecode.js b/src/routers/publicmasterpricecode.js
+new file mode 100644
+index 0000000..25ff685
+--- /dev/null
++++ b/src/routers/publicmasterpricecode.js
+@@ -0,0 +1,100 @@
++// publicmasterpricecode.js — GET /api/public/master-price?ids=69,70 → { ok: true, items: [{ no, price1 }], at }
++//
++// Endpoint READ-ONLY untuk situs XIONCO: hanya dipanggil Cloudflare Worker xionco-web (/api/master-price),
++// yang menyimpan cache ±10 menit. NON-ITCC. Tanpa cookie / sesi; router ini hanya punya GET "/".
++//
++// Pengaman:
++// - Kunci WAJIB: header x-master-price-key = env PUBLIC_MASTER_PRICE_KEY_<LOCAL|BETA|PRODUCTION> (sesuai NODE_ENV,
++//   konvensi src/config/env.js; ≥ 32 karakter, dibandingkan timing-safe).
++//   Kunci belum diisi / terlalu pendek → 503 (endpoint mati), bukan terbuka untuk umum.
++// - ids: 1–100 bilangan bulat positif, dipisah koma; parameter lain ditolak (400).
++// - Query berparameter (services/publicMasterPrice.js): hanya no & price1, item hidden tidak dikirim.
++// - Batas permintaan: kunci salah dihitung per alamat SOCKET (bukan X-Forwarded-For, yang bisa dipalsukan
++//   karena app.set("trust proxy", true)); permintaan berkunci benar dibatasi 600/menit total.
++// - Database gagal / tidak terjangkau / lewat batas waktu (3 detik, services/publicMasterPrice.js) → 500 tanpa detail;
++//   log hanya kode error (tanpa pesan, SQL, atau kunci). Worker xionco-web memperlakukannya sebagai gagal (fail-closed).
++// - Cache-Control: no-store di semua respons — cache hanya di worker (tidak ada cache perantara yang menahan harga lama).
++import express from "express";
++import crypto from "node:crypto";
++import { parseIds, getMasterPrices, MAX_IDS } from "../services/publicMasterPrice.js";
++
++export const MIN_KEY_LENGTH = 32;
++
++/** Batas permintaan sederhana (jendela tetap per kunci). Mengembalikan fungsi key → boleh? */
++export function createLimiter({ limit, windowMs = 60_000, now = Date.now, maxKeys = 10_000 }) {
++  const hits = new Map();
++  return (key) => {
++    const t = now();
++    let h = hits.get(key);
++    if (!h || t - h.start >= windowMs) {
++      if (!h && hits.size >= maxKeys) {
++        for (const [k, v] of hits) if (t - v.start >= windowMs) hits.delete(k);
++        if (hits.size >= maxKeys) return false; // tabel penuh oleh banyak alamat → tolak, jangan tumbuh tanpa batas
++      }
++      h = { start: t, n: 0 };
++      hits.set(key, h);
++    }
++    h.n += 1;
++    return h.n <= limit;
++  };
++}
++
++/** "off" = kunci belum dikonfigurasi (endpoint mati); true / false = kunci cocok / tidak. */
++export function checkKey(got, want) {
++  if (typeof want !== "string" || want.length < MIN_KEY_LENGTH) return "off";
++  if (typeof got !== "string") return false;
++  const a = crypto.createHash("sha256").update(got).digest();
++  const b = crypto.createHash("sha256").update(want).digest();
++  return crypto.timingSafeEqual(a, b); // hash berpanjangan tetap → tidak membocorkan panjang kunci
++}
++
++/** Kunci untuk NODE_ENV saat ini: PUBLIC_MASTER_PRICE_KEY_LOCAL / _BETA / _PRODUCTION (default local). */
++export function keyFromEnv(env) {
++  const suffix = String(env.NODE_ENV || "local").toUpperCase();
++  return env[`PUBLIC_MASTER_PRICE_KEY_${suffix}`];
++}
++
++/** Alamat koneksi TCP sebenarnya (tidak dipengaruhi header X-Forwarded-For). */
++const socketAddress = (req) => req.socket?.remoteAddress || "?";
++
++export function createPublicMasterPriceRouter({
++  env = process.env,
++  limitBad = createLimiter({ limit: 20 }),
++  limitOk = createLimiter({ limit: 600 }),
++  log = (...a) => console.error(...a),
++} = {}) {
++  const router = express.Router();
++  const send = (res, status, body, extra) => {
++    res.set("Cache-Control", "no-store");
++    res.set("X-Content-Type-Options", "nosniff");
++    if (extra) res.set(extra);
++    return res.status(status).json(body);
++  };
++
++  router.get("/", async (req, res) => {
++    const k = checkKey(req.get("x-master-price-key"), keyFromEnv(env));
++    if (k === "off") return send(res, 503, { ok: false, error: "belum dikonfigurasi" });
++    if (k === false) {
++      if (!limitBad(socketAddress(req))) return send(res, 429, { ok: false, error: "terlalu banyak permintaan" }, { "Retry-After": "60" });
++      return send(res, 401, { ok: false, error: "kunci" });
++    }
++    if (!limitOk("worker")) return send(res, 429, { ok: false, error: "terlalu banyak permintaan" }, { "Retry-After": "60" });
++
++    const extra = Object.keys(req.query || {}).filter((q) => q !== "ids");
++    const ids = extra.length ? null : parseIds(req.query?.ids);
++    if (!ids) return send(res, 400, { ok: false, error: `ids: 1–${MAX_IDS} bilangan bulat positif, dipisah koma` });
++
++    try {
++      const items = await getMasterPrices(ids);
++      return send(res, 200, { ok: true, items, at: new Date().toISOString() });
++    } catch (e) {
++      log("[public-master-price]", e?.code || "error");
++      return send(res, 500, { ok: false, error: "server" });
++    }
++  });
++
++  router.all("/", (req, res) => send(res, 405, { ok: false, error: "metode" }, { Allow: "GET" }));
++  return router;
++}
++
++export default createPublicMasterPriceRouter();
+diff --git a/src/services/publicMasterPrice.js b/src/services/publicMasterPrice.js
+new file mode 100644
+index 0000000..eb610f2
+--- /dev/null
++++ b/src/services/publicMasterPrice.js
+@@ -0,0 +1,84 @@
++// publicMasterPrice.js — Master Price (databaseallitem.price1) untuk situs publik (READ-ONLY).
++//
++// Dipakai oleh src/routers/publicmasterpricecode.js (GET /api/public/master-price?ids=69,70).
++// NON-ITCC: modul terpisah, tidak memakai / mengubah src/services/itcc/* (itemCatalog.js, suggest.js).
++// Hanya SELECT `no`, `price1` dari databaseallitem — tidak ada kolom lain yang dikirim, tidak ada penulisan ke database.
++// Item tersembunyi (hidden = 'true') TIDAK dikirim: situs memakai harga statisnya sendiri untuk item itu.
++import { queryPromise } from "../config/connection.js";
++
++export const MAX_IDS = 100;
++const MAX_ID = 2147483647; // INT databaseallitem.no
++const MAX_PRICE = 999999999999; // 12 digit
++
++// Batas waktu database (Phase 6A). Worker xionco-web menunggu 4 detik, jadi server harus menyerah lebih dulu
++// dan menjawab 500 — bukan membiarkan worker memutus koneksi.
++// - QUERY_TIMEOUT_MS: timeout per query milik mysql2 (opsi `timeout` lewat queryPromise yang sama; connection.js tidak diubah).
++// - DEADLINE_MS: batas total, juga menutup waktu menunggu koneksi pool / host database tidak terjangkau
++//   (connectTimeout bawaan mysql2 10 detik).
++export const QUERY_TIMEOUT_MS = 2500;
++export const DEADLINE_MS = 3000;
++
++// Bisa diganti di test (tanpa koneksi MySQL).
++export const masterPriceDeps = {
++  query: (sql, params) => queryPromise(1, { sql, timeout: QUERY_TIMEOUT_MS }, params),
++  deadlineMs: DEADLINE_MS,
++};
++
++/** Tolak dengan kode MASTER_PRICE_TIMEOUT bila `p` belum selesai dalam `ms`. */
++function withDeadline(p, ms) {
++  let t;
++  const late = new Promise((_, reject) => {
++    t = setTimeout(() => reject(Object.assign(new Error("master price: batas waktu database"), { code: "MASTER_PRICE_TIMEOUT" })), ms);
++  });
++  return Promise.race([p, late]).finally(() => clearTimeout(t));
++}
++
++/** "69,70,69" → [69, 70]; null bila tidak sah (kosong, bukan bilangan bulat positif, > MAX_IDS). */
++export function parseIds(raw) {
++  if (typeof raw !== "string" || !raw || raw.length > MAX_IDS * 11) return null;
++  const parts = raw.split(",");
++  if (parts.length > MAX_IDS) return null;
++  const set = new Set();
++  for (const p of parts) {
++    if (!/^[1-9]\d{0,9}$/.test(p)) return null;
++    const n = Number(p);
++    if (n > MAX_ID) return null;
++    set.add(n);
++  }
++  return [...set].sort((a, b) => a - b);
++}
++
++/**
++ * price1 bertipe TEXT → bilangan bulat rupiah > 0, atau null.
++ * Hanya angka bulat (spasi di tepi diabaikan). Desimal, notasi ilmiah, pemisah ribuan, dan teks lain DITOLAK —
++ * tidak dibulatkan, supaya harga yang salah ketik tidak diam-diam menjadi harga jual.
++ * (17 Des 2026: 380/383 baris berisi angka bulat, 3 kosong, 0 desimal.)
++ */
++export function toPrice(v) {
++  if (typeof v !== "string" && typeof v !== "number") return null;
++  const s = String(v).trim();
++  if (!/^\d{1,12}$/.test(s)) return null;
++  const n = Number(s);
++  return n > 0 && n <= MAX_PRICE ? n : null;
++}
++
++/** [{ no, price1 }] untuk ID yang ada, tidak tersembunyi, dan ber-harga sah. ID lain tidak dikembalikan. */
++export async function getMasterPrices(ids) {
++  if (!Array.isArray(ids) || !ids.length) return [];
++  const rows = await withDeadline(
++    masterPriceDeps.query(
++      `SELECT no, price1 FROM databaseallitem WHERE no IN (${ids.map(() => "?").join(",")}) AND (hidden IS NULL OR hidden <> 'true')`,
++      ids,
++    ),
++    masterPriceDeps.deadlineMs,
++  );
++  if (!Array.isArray(rows)) throw new Error("hasil query bukan daftar");
++  const want = new Set(ids), seen = new Set(), out = [];
++  for (const r of rows) {
++    const no = Number(r?.no), price1 = toPrice(r?.price1);
++    if (!Number.isInteger(no) || !want.has(no) || seen.has(no) || price1 === null) continue;
++    seen.add(no);
++    out.push({ no, price1 });
++  }
++  return out.sort((a, b) => a.no - b.no);
++}
+diff --git a/test/public-master-price-mysql.test.js b/test/public-master-price-mysql.test.js
+new file mode 100644
+index 0000000..ff89e51
+--- /dev/null
++++ b/test/public-master-price-mysql.test.js
+@@ -0,0 +1,225 @@
++/**
++ * @description GET /api/public/master-price (NON-ITCC) — MySQL INTEGRATION TEST SUNGGUHAN (bukan fake DB).
++ *
++ * OPT-IN: hanya jalan bila MP_MYSQL_ITEST=1 (pola sama dengan DU_MYSQL_ITEST di delivery-unit-mysql.test.js).
++ * Membuat schema SEMENTARA `mp_itest_<waktu>` di MySQL lokal (kredensial *_LOCAL dari .env, atau file di MP_ENV_FILE),
++ * mengarahkan pool db1 aplikasi ke schema itu, lalu menghapusnya di akhir. Schema lain (lokal maupun production)
++ * tidak disentuh; tidak ada migrasi.
++ *
++ * Tabel `databaseallitem` dibuat dari struktur PRODUCTION (SHOW CREATE TABLE, 18 Des 2026, MySQL 8.4) — bukan dari
++ * db/schema-parts/higsystem/databaseallitem.sql, karena file itu belum memuat kolom `hidden` yang dipakai endpoint.
++ * Isi baris = data uji sintetis yang meniru kasus nyata production (price1 NULL / "0" / hidden).
++ *
++ * Membuktikan lewat HTTP + router + service + queryPromise/pool asli: no ditemukan / tidak, price1 sah / tidak,
++ * 100 ID, input tidak sah & injeksi, tanpa kunci, perubahan price1 langsung terbaca (tanpa cache server),
++ * endpoint tidak menulis (CHECKSUM TABLE), batas waktu (LOCK TABLES), tabel hilang (error database),
++ * database tidak tersedia (host tidak terjangkau / tidak dikenal), pool pulih sesudah timeout.
++ */
++import test, { before, after } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const ENABLED = process.env.MP_MYSQL_ITEST === "1";
++const SKIP = ENABLED ? false : "MySQL integration opt-in: jalankan dengan MP_MYSQL_ITEST=1 (schema sementara di MySQL lokal)";
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const SCHEMA = `mp_itest_${Date.now()}`;
++const KEY = "i".repeat(48);
++const H = { "x-master-price-key": KEY };
++
++// Struktur production databaseallitem (db1), 18 Des 2026 — hanya DDL, tanpa data.
++const DDL = `CREATE TABLE databaseallitem (
++  no int NOT NULL AUTO_INCREMENT,
++  product text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
++  price1 text COLLATE utf8mb4_general_ci,
++  harga_marketplace bigint DEFAULT NULL, harga_offline bigint DEFAULT NULL, harga_original bigint DEFAULT NULL, harga_bottom bigint DEFAULT NULL,
++  kategori varchar(60) COLLATE utf8mb4_general_ci DEFAULT NULL, kategori_sub varchar(60) COLLATE utf8mb4_general_ci DEFAULT NULL,
++  sku text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci, sku_lama text COLLATE utf8mb4_general_ci,
++  code1 text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci, code2 text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
++  price2 text CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci,
++  stockprodukcode text COLLATE utf8mb4_general_ci NOT NULL, stockproduk_ref text COLLATE utf8mb4_general_ci NOT NULL,
++  stockproduk_refbuy text COLLATE utf8mb4_general_ci NOT NULL, nofabric_size text COLLATE utf8mb4_general_ci NOT NULL,
++  fabric_size text COLLATE utf8mb4_general_ci NOT NULL, image text COLLATE utf8mb4_general_ci NOT NULL,
++  price_fabric text COLLATE utf8mb4_general_ci NOT NULL, price_leather text COLLATE utf8mb4_general_ci NOT NULL,
++  investor text COLLATE utf8mb4_general_ci NOT NULL, investor_mj text COLLATE utf8mb4_general_ci NOT NULL,
++  harga_platform longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
++  tags json DEFAULT NULL,
++  hidden enum('false','true','') COLLATE utf8mb4_general_ci NOT NULL,
++  panjang_packing int NOT NULL, lebar_packing int NOT NULL, tinggi_packing int NOT NULL,
++  PRIMARY KEY (no), KEY idx_kategori (kategori),
++  CONSTRAINT databaseallitem_chk_1 CHECK (json_valid(harga_platform))
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`;
++
++// kasus nyata production: 159–161 price1 NULL, 685/687/688 price1 "0", 15/16/75/107 hidden dengan harga
++const ROWS = [
++  [69, "GUISE KYRIOS 3 Seater", "3978000", "false"],
++  [70, "GUISE SET", " 7018000 ", "false"],
++  [71, "teks", "X", "false"],
++  [72, "kosong", "", "false"],
++  [73, "desimal", "1500.6", "false"],
++  [74, "ribuan", "1.500.000", "false"],
++  [107, "RHOMBIO PUFF OTTOMAN", "789500", "true"],
++  [108, "hidden kosong", "100000", ""],
++  [159, "price1 NULL hidden", null, "true"],
++  [160, "price1 NULL", null, "false"],
++  [685, "price1 nol", "0", "false"],
++  ...Array.from({ length: 100 }, (_, i) => [1000 + i, `massal ${i}`, String(1000000 + i), "false"]),
++];
++
++let admin, locker, svc, router, server, base, conn;
++const logged = [];
++
++async function get(q = "?ids=69", headers = H) {
++  const res = await fetch(`${base}/api/public/master-price${q}`, { headers });
++  return { status: res.status, json: await res.json(), headers: res.headers };
++}
++const checksum = async () => (await admin.query("CHECKSUM TABLE databaseallitem"))[0][0].Checksum;
++
++before(async () => {
++  if (!ENABLED) return;
++  const dotenv = (await import("dotenv")).default;
++  const parsed = dotenv.parse(fs.readFileSync(process.env.MP_ENV_FILE || path.join(ROOT, ".env")));
++  process.env.NODE_ENV = "local";
++  for (const [k, v] of Object.entries(parsed)) if (k.endsWith("_LOCAL") && process.env[k] === undefined) process.env[k] = v;
++  process.env.DB1_NAME_LOCAL = SCHEMA; // hanya db1 yang dipakai endpoint
++
++  const mysql = (await import("mysql2/promise")).default;
++  const cfg = { host: process.env.DB_HOST_LOCAL, user: process.env.DB_USER_LOCAL, password: process.env.DB_PASS_LOCAL, charset: "utf8mb4" };
++  admin = await mysql.createConnection(cfg);
++  await admin.query(`CREATE DATABASE \`${SCHEMA}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci`);
++  await admin.query(`USE \`${SCHEMA}\``);
++  await admin.query(DDL);
++  await admin.query(
++    `INSERT INTO databaseallitem (no, product, price1, hidden, stockprodukcode, stockproduk_ref, stockproduk_refbuy, nofabric_size,
++       fabric_size, image, price_fabric, price_leather, investor, investor_mj, harga_platform, panjang_packing, lebar_packing, tinggi_packing,
++       harga_bottom) VALUES ?`,
++    [ROWS.map(([no, product, price1, hidden]) => [no, product, price1, hidden, "", "", "", "", "", "", "", "", "rahasia", "", "{}", 0, 0, 0, 123])],
++  );
++  locker = await mysql.createConnection({ ...cfg, database: SCHEMA });
++
++  // modul aplikasi diimpor SESUDAH env diarahkan (pool dibuat saat import)
++  const express = (await import("express")).default;
++  conn = await import("../src/config/connection.js");
++  svc = await import("../src/services/publicMasterPrice.js");
++  const { createPublicMasterPriceRouter } = await import("../src/routers/publicmasterpricecode.js");
++  router = createPublicMasterPriceRouter({ env: { NODE_ENV: "local", PUBLIC_MASTER_PRICE_KEY_LOCAL: KEY }, log: (...a) => logged.push(a.join(" ")) });
++  const web = express();
++  web.set("trust proxy", true);
++  web.use("/api/public/master-price", router);
++  server = await new Promise((ok) => { const s = web.listen(0, () => ok(s)); });
++  base = `http://127.0.0.1:${server.address().port}`;
++});
++
++after(async () => {
++  if (!ENABLED) return;
++  if (server) await new Promise((ok) => server.close(ok));
++  if (locker) { try { await locker.query("UNLOCK TABLES"); } catch (_) { /* sudah */ } await locker.end(); }
++  if (admin) {
++    await admin.query(`DROP DATABASE IF EXISTS \`${SCHEMA}\``);
++    await admin.end();
++  }
++  for (const p of ["database", "dtbase1_1", "dtbase2", "dtbase4", "dtbaseItproject"]) {
++    try { conn?.[p]?.end?.(); } catch (_) { /* pool sudah tertutup */ }
++  }
++});
++
++test("MySQL: no ditemukan / tidak ditemukan / hidden / price1 tidak sah — hanya no & price1 yang sah", { skip: SKIP }, async () => {
++  const before0 = await checksum();
++  const r = await get("?ids=69,70,71,72,73,74,107,108,159,160,685,999999");
++  assert.equal(r.status, 200);
++  assert.equal(r.headers.get("cache-control"), "no-store");
++  assert.deepEqual(r.json.items, [{ no: 69, price1: 3978000 }, { no: 70, price1: 7018000 }, { no: 108, price1: 100000 }]);
++  assert.ok(!/GUISE|rahasia|hidden|harga_bottom|123/.test(JSON.stringify(r.json)), "kolom lain tidak terkirim");
++  assert.deepEqual((await get("?ids=999999")).json.items, [], "tidak ditemukan = daftar kosong, bukan error");
++  assert.equal(await checksum(), before0, "endpoint tidak menulis");
++});
++
++test("MySQL: 100 ID dalam satu request", { skip: SKIP }, async () => {
++  const ids = Array.from({ length: 100 }, (_, i) => 1000 + i);
++  const r = await get("?ids=" + ids.join(","));
++  assert.equal(r.status, 200);
++  assert.equal(r.json.items.length, 100);
++  assert.deepEqual(r.json.items[99], { no: 1099, price1: 1000099 });
++  assert.equal((await get("?ids=" + [...ids, 1100].join(","))).status, 400, "101 ID ditolak");
++});
++
++test("MySQL: input tidak sah & upaya injeksi ditolak sebelum query; tabel utuh", { skip: SKIP }, async () => {
++  const before0 = await checksum();
++  for (const q of ["?ids=1%20OR%201=1", "?ids=1);DROP%20TABLE%20databaseallitem;--", "?ids=69&table=dataslogin", "?ids=-1", "?ids=69&ids=70"]) {
++    assert.equal((await get(q)).status, 400, q);
++  }
++  assert.equal(await checksum(), before0);
++  assert.equal((await get("?ids=69")).status, 200);
++});
++
++test("MySQL: tanpa kunci / kunci salah → 401 tanpa harga", { skip: SKIP }, async () => {
++  for (const h of [{}, { "x-master-price-key": "salah" }]) {
++    const r = await get("?ids=69", h);
++    assert.equal(r.status, 401);
++    assert.ok(!("items" in r.json));
++  }
++});
++
++test("MySQL: perubahan price1 langsung terbaca (tanpa cache di server); hidden diubah → tidak dikirim lagi", { skip: SKIP }, async () => {
++  assert.equal((await get("?ids=69")).json.items[0].price1, 3978000);
++  await admin.query("UPDATE databaseallitem SET price1 = '4078000' WHERE no = 69"); // hanya schema uji sementara
++  assert.deepEqual((await get("?ids=69")).json.items, [{ no: 69, price1: 4078000 }]);
++  await admin.query("UPDATE databaseallitem SET hidden = 'true' WHERE no = 69");
++  assert.deepEqual((await get("?ids=69")).json.items, []);
++  await admin.query("UPDATE databaseallitem SET price1 = '3978000', hidden = 'false' WHERE no = 69");
++});
++
++test("MySQL: batas waktu — tabel dikunci (LOCK TABLES WRITE) → 500 sebelum 4 detik; pool pulih sesudahnya", { skip: SKIP }, async () => {
++  await locker.query("LOCK TABLES databaseallitem WRITE");
++  logged.length = 0;
++  const t0 = Date.now();
++  let r;
++  try { r = await get("?ids=69"); } finally { await locker.query("UNLOCK TABLES"); }
++  const ms = Date.now() - t0;
++  assert.equal(r.status, 500);
++  assert.deepEqual(r.json, { ok: false, error: "server" });
++  assert.ok(ms >= svc.QUERY_TIMEOUT_MS - 200 && ms < 4000, `durasi ${ms} ms`);
++  assert.equal(logged.length, 1);
++  assert.match(logged[0], /^\[public-master-price\] (PROTOCOL_SEQUENCE_TIMEOUT|MASTER_PRICE_TIMEOUT)$/);
++  for (let i = 0; i < 3; i++) assert.equal((await get("?ids=69")).status, 200, "pool pulih");
++});
++
++test("MySQL: database mengembalikan error (tabel tidak ada) → 500 tanpa detail; pulih setelah tabel kembali", { skip: SKIP }, async () => {
++  await admin.query("RENAME TABLE databaseallitem TO databaseallitem_x");
++  logged.length = 0;
++  let r;
++  try { r = await get("?ids=69"); } finally { await admin.query("RENAME TABLE databaseallitem_x TO databaseallitem"); }
++  assert.equal(r.status, 500);
++  assert.deepEqual(r.json, { ok: false, error: "server" });
++  assert.deepEqual(logged, ["[public-master-price] ER_NO_SUCH_TABLE"]);
++  assert.equal((await get("?ids=69")).status, 200);
++});
++
++test("MySQL: database tidak tersedia (host tidak dikenal / tidak terjangkau) → 500 sebelum 4 detik", { skip: SKIP }, async () => {
++  const q = svc.masterPriceDeps.query;
++  for (const host of ["db-tidak-ada.invalid", "10.255.255.1"]) {
++    process.env.DB_HOST_LOCAL = host;
++    const alt = await import(`../src/config/connection.js?host=${encodeURIComponent(host)}`); // pool baru, alamat database salah
++    const pending = [];
++    svc.masterPriceDeps.query = (sql, params) => { const p = alt.queryPromise(1, { sql, timeout: svc.QUERY_TIMEOUT_MS }, params); pending.push(p); return p; };
++    logged.length = 0;
++    const t0 = Date.now();
++    try {
++      const r = await get("?ids=69");
++      assert.equal(r.status, 500, host);
++      assert.deepEqual(r.json, { ok: false, error: "server" });
++      assert.ok(Date.now() - t0 < 4000, `${host}: ${Date.now() - t0} ms`);
++      assert.equal(logged.length, 1);
++      assert.ok(!logged[0].includes(host), "log tanpa alamat database");
++    } finally {
++      svc.masterPriceDeps.query = q;
++      // Seperti di production (pool tidak pernah ditutup): percobaan koneksi yang tertinggal berakhir sendiri lewat callback
++      // query (connectTimeout mysql2 10 detik) — tidak menjadi uncaughtException. Pool uji baru ditutup sesudahnya.
++      const late = await Promise.allSettled(pending);
++      assert.ok(late.every((x) => x.status === "rejected"), "query ke host salah berakhir sebagai penolakan biasa");
++      for (const p of ["database", "dtbase1_1", "dtbase2", "dtbase4", "dtbaseItproject"]) { try { alt[p].end(); } catch (_) { /* */ } }
++    }
++  }
++  assert.equal((await get("?ids=69")).status, 200, "pool asli tidak terpengaruh");
++});
+diff --git a/test/public-master-price.test.js b/test/public-master-price.test.js
+new file mode 100644
+index 0000000..1588413
+--- /dev/null
++++ b/test/public-master-price.test.js
+@@ -0,0 +1,282 @@
++/**
++ * @description GET /api/public/master-price (NON-ITCC) lewat HTTP sungguhan (express + server lokal),
++ * database diganti fake (tidak ada koneksi MySQL). Memastikan: kunci wajib, hanya no & price1, item hidden
++ * tidak dikirim, query berparameter, validasi ids & price1, rate limit tidak bisa diakali X-Forwarded-For,
++ * no-store di semua respons, metode selain GET ditolak, tidak ada rute lain, error database tanpa detail.
++ * Phase 6A: ID tidak ditemukan, price1 NULL / "0", 100 ID, database tidak tersedia, batas waktu, kontrak respons ketat.
++ * Uji MySQL sungguhan: test/public-master-price-mysql.test.js (opt-in MP_MYSQL_ITEST=1).
++ */
++import test from "node:test";
++import assert from "node:assert/strict";
++import express from "express";
++import { masterPriceDeps, parseIds, toPrice, getMasterPrices, MAX_IDS, QUERY_TIMEOUT_MS, DEADLINE_MS } from "../src/services/publicMasterPrice.js";
++import { createPublicMasterPriceRouter, createLimiter, checkKey, keyFromEnv, MIN_KEY_LENGTH } from "../src/routers/publicmasterpricecode.js";
++
++const KEY = "k".repeat(40);
++const ENV = { NODE_ENV: "production", PUBLIC_MASTER_PRICE_KEY_PRODUCTION: KEY };
++const H = { "x-master-price-key": KEY };
++
++// baris master palsu — kolom lain (HPP, kode, stok) sengaja ada untuk memastikan tidak ikut terkirim
++const ROWS = {
++  69: { no: 69, product: "GUISE KYRIOS 3 Seater", price1: "3978000", hidden: "false", code2: "UP", harga_bottom: 1, investor: "rahasia" },
++  70: { no: 70, product: "GUISE SET", price1: " 7018000 ", hidden: "false", code2: "UP", harga_bottom: 2 },
++  71: { no: 71, product: "HALVED 200", price1: "X", hidden: "false" },
++  72: { no: 72, product: "kosong", price1: "", hidden: "false" },
++  73: { no: 73, product: "desimal", price1: "1500.6", hidden: "false" },
++  107: { no: 107, product: "RHOMBIO HIGH", price1: "5000000", hidden: "true" },
++  108: { no: 108, product: "hidden kosong", price1: "100000", hidden: "" },
++  159: { no: 159, product: "price1 NULL", price1: null, hidden: "false" },
++  685: { no: 685, product: "price1 nol", price1: "0", hidden: "false" },
++};
++const calls = [];
++masterPriceDeps.query = async (sql, params) => {
++  calls.push({ sql, params });
++  if (!/^SELECT no, price1 FROM databaseallitem WHERE no IN \((\?,)*\?\) AND \(hidden IS NULL OR hidden <> 'true'\)$/.test(sql)) throw new Error("SQL tak terduga: " + sql);
++  return params.filter((id) => ROWS[id] && ROWS[id].hidden !== "true").map((id) => ({ ...ROWS[id] }));
++};
++
++async function serve(opts, fn) {
++  const app = express();
++  app.set("trust proxy", true); // sama seperti src/app.js
++  app.use("/api/public/master-price", createPublicMasterPriceRouter({ env: ENV, log: () => {}, ...opts }));
++  app.use((req, res) => res.status(404).json({ ok: false, error: "404" }));
++  const srv = app.listen(0);
++  await new Promise((r) => srv.once("listening", r));
++  const base = `http://127.0.0.1:${srv.address().port}`;
++  try { await fn(base); } finally { srv.close(); }
++}
++const get = (base, q = "?ids=69", headers = H, method = "GET") => fetch(`${base}/api/public/master-price${q}`, { headers, method });
++
++test("parseIds: bilangan bulat positif unik & urut, batas jumlah", () => {
++  assert.deepEqual(parseIds("70,69,69"), [69, 70]);
++  for (const bad of ["", "0", "-1", "1.5", "a", "1,,2", "1, 2", "01", "2147483648", " 69", undefined, null, ["69"]]) assert.equal(parseIds(bad), null, String(bad));
++  assert.equal(parseIds(Array.from({ length: MAX_IDS }, (_, i) => i + 1).join(",")).length, MAX_IDS);
++  assert.equal(parseIds(Array.from({ length: MAX_IDS + 1 }, (_, i) => i + 1).join(",")), null);
++});
++
++test("toPrice: hanya bilangan bulat > 0; desimal & teks ditolak (tidak dibulatkan)", () => {
++  assert.equal(toPrice("3978000"), 3978000);
++  assert.equal(toPrice(" 3978000 "), 3978000);
++  assert.equal(toPrice(3978000), 3978000);
++  for (const bad of ["", "X", "0", "-5", null, undefined, "1e6", "12abc", "1500.6", "1500.0", "1.500.000", "1,500,000", "9999999999999", {}, [], true]) assert.equal(toPrice(bad), null, String(bad));
++});
++
++test("getMasterPrices: hanya no & price1, hidden & harga tidak sah dibuang, query berparameter", async () => {
++  calls.length = 0;
++  const items = await getMasterPrices([69, 70, 71, 72, 73, 107, 108, 999]);
++  assert.deepEqual(items, [{ no: 69, price1: 3978000 }, { no: 70, price1: 7018000 }, { no: 108, price1: 100000 }]);
++  assert.equal(calls.length, 1);
++  assert.deepEqual(calls[0].params, [69, 70, 71, 72, 73, 107, 108, 999]);
++  assert.ok(!/\d/.test(calls[0].sql.replace("price1", "")), "nilai ID tidak boleh masuk ke teks SQL");
++  assert.deepEqual(await getMasterPrices([]), []);
++});
++
++test("getMasterPrices: baris ganda / ID tak diminta diabaikan; hasil bukan daftar → error", async () => {
++  const q = masterPriceDeps.query;
++  try {
++    masterPriceDeps.query = async () => [{ no: 69, price1: "1" }, { no: 69, price1: "2" }, { no: 5, price1: "3" }];
++    assert.deepEqual(await getMasterPrices([69]), [{ no: 69, price1: 1 }]);
++    masterPriceDeps.query = async () => null;
++    await assert.rejects(getMasterPrices([69]));
++  } finally { masterPriceDeps.query = q; }
++});
++
++test("kunci: nama variabel ikut NODE_ENV; kunci < 32 karakter = mati", () => {
++  assert.equal(keyFromEnv({ NODE_ENV: "production", PUBLIC_MASTER_PRICE_KEY_PRODUCTION: "p", PUBLIC_MASTER_PRICE_KEY_LOCAL: "l" }), "p");
++  assert.equal(keyFromEnv({ PUBLIC_MASTER_PRICE_KEY_LOCAL: "l" }), "l");
++  assert.equal(keyFromEnv({ NODE_ENV: "beta", PUBLIC_MASTER_PRICE_KEY_BETA: "b" }), "b");
++  assert.equal(checkKey(KEY, undefined), "off");
++  assert.equal(checkKey(KEY, "x".repeat(MIN_KEY_LENGTH - 1)), "off");
++  assert.equal(checkKey(KEY, KEY), true);
++  assert.equal(checkKey(KEY + "x", KEY), false);
++  assert.equal(checkKey("", KEY), false);
++  assert.equal(checkKey(undefined, KEY), false);
++});
++
++test("HTTP: kunci belum dikonfigurasi → 503 (tidak terbuka untuk umum)", async () => {
++  for (const env of [{}, { PUBLIC_MASTER_PRICE_KEY_LOCAL: "pendek" }, { NODE_ENV: "production", PUBLIC_MASTER_PRICE_KEY_LOCAL: KEY }]) {
++    await serve({ env }, async (base) => {
++      const r = await get(base, "?ids=69", {});
++      assert.equal(r.status, 503, JSON.stringify(env));
++      assert.equal(r.headers.get("cache-control"), "no-store");
++      assert.deepEqual(await r.json(), { ok: false, error: "belum dikonfigurasi" });
++    });
++  }
++});
++
++test("HTTP: tanpa kunci / kunci salah → 401 tanpa data", async () => {
++  await serve({}, async (base) => {
++    for (const h of [{}, { "x-master-price-key": "salah" }, { "x-master-price-key": KEY.slice(1) }]) {
++      const r = await get(base, "?ids=69", h);
++      assert.equal(r.status, 401);
++      assert.ok(!/price1|3978000/.test(await r.text()));
++    }
++  });
++});
++
++test("HTTP: respons berisi no & price1 saja (+ waktu server), no-store", async () => {
++  await serve({}, async (base) => {
++    const r = await get(base, "?ids=70,69,107,999");
++    assert.equal(r.status, 200);
++    assert.equal(r.headers.get("cache-control"), "no-store");
++    assert.equal(r.headers.get("x-content-type-options"), "nosniff");
++    const j = await r.json();
++    assert.deepEqual(j.items, [{ no: 69, price1: 3978000 }, { no: 70, price1: 7018000 }]);
++    assert.deepEqual(Object.keys(j).sort(), ["at", "items", "ok"]);
++    assert.ok(!Number.isNaN(Date.parse(j.at)));
++    assert.ok(!JSON.stringify(j).match(/product|code2|harga_bottom|investor|hidden|RHOMBIO/));
++  });
++});
++
++test("HTTP: validasi ids & parameter", async () => {
++  await serve({}, async (base) => {
++    for (const q of ["", "?ids=", "?ids=abc", "?ids=0", "?ids=1;DROP", "?ids=1&ids=2", "?ids=1&x=2", "?ids=" + Array.from({ length: 101 }, (_, i) => i + 1).join(",")]) {
++      const r = await get(base, q);
++      assert.equal(r.status, 400, q);
++      assert.equal(r.headers.get("cache-control"), "no-store");
++    }
++  });
++});
++
++test("HTTP: hanya GET; tidak ada rute lain di bawahnya", async () => {
++  await serve({}, async (base) => {
++    for (const m of ["POST", "PUT", "DELETE", "PATCH"]) {
++      const r = await get(base, "?ids=69", H, m);
++      assert.equal(r.status, 405, m);
++      assert.equal(r.headers.get("allow"), "GET");
++    }
++    assert.equal((await get(base, "/x?ids=69")).status, 404);
++    assert.equal((await fetch(`${base}/api/public/master-price/../adminlist`)).status, 404);
++  });
++});
++
++test("HTTP: database error → 500 tanpa detail internal, tidak ada harga", async () => {
++  const q = masterPriceDeps.query, logged = [];
++  masterPriceDeps.query = async () => { throw Object.assign(new Error("ER_ACCESS_DENIED_ERROR: user@10.0.0.5 password=x"), { code: "ER_ACCESS_DENIED_ERROR" }); };
++  try {
++    await serve({ log: (...a) => logged.push(a.join(" ")) }, async (base) => {
++      const r = await get(base);
++      assert.equal(r.status, 500);
++      assert.deepEqual(await r.json(), { ok: false, error: "server" });
++      assert.equal(r.headers.get("cache-control"), "no-store");
++    });
++    assert.ok(logged.length === 1 && !/password|10\.0\.0\.5/.test(logged[0]), "log hanya kode error");
++  } finally { masterPriceDeps.query = q; }
++});
++
++test("rate limit: kunci salah dihitung per alamat socket — X-Forwarded-For tidak memberi kuota baru", async () => {
++  await serve({ limitBad: createLimiter({ limit: 2 }) }, async (base) => {
++    const bad = { "x-master-price-key": "salah" };
++    assert.equal((await get(base, "?ids=69", bad)).status, 401);
++    assert.equal((await get(base, "?ids=69", bad)).status, 401);
++    const r = await get(base, "?ids=69", { ...bad, "x-forwarded-for": "203.0.113.9" });
++    assert.equal(r.status, 429);
++    assert.equal(r.headers.get("retry-after"), "60");
++    assert.equal((await get(base)).status, 200, "kunci benar tidak ikut terblokir");
++  });
++});
++
++test("rate limit: permintaan berkunci dibatasi total; limiter tidak tumbuh tanpa batas", async () => {
++  await serve({ limitOk: createLimiter({ limit: 2 }) }, async (base) => {
++    assert.equal((await get(base)).status, 200);
++    assert.equal((await get(base)).status, 200);
++    assert.equal((await get(base, "?ids=69", { ...H, "x-forwarded-for": "198.51.100.1" })).status, 429);
++  });
++  let t = 0; const lim = createLimiter({ limit: 1, windowMs: 1000, now: () => t, maxKeys: 2 });
++  assert.equal(lim("a"), true); assert.equal(lim("a"), false); t = 1000; assert.equal(lim("a"), true);
++  assert.equal(lim("b"), true);
++  assert.equal(lim("c"), false, "tabel penuh → tolak");
++  t = 5000; assert.equal(lim("c"), true, "entri kedaluwarsa dibersihkan");
++});
++
++/* ---------------- Phase 6A ---------------- */
++const withQuery = async (fn, body) => { const q = masterPriceDeps.query; masterPriceDeps.query = fn; try { await body(); } finally { masterPriceDeps.query = q; } };
++
++test("no tidak ditemukan → 200 dengan items kosong (bukan error); campuran ditemukan & tidak", async () => {
++  await serve({}, async (base) => {
++    const r = await get(base, "?ids=999,998");
++    assert.equal(r.status, 200);
++    assert.deepEqual((await r.json()).items, []);
++    assert.deepEqual((await (await get(base, "?ids=999,69")).json()).items, [{ no: 69, price1: 3978000 }]);
++  });
++});
++
++test("price1 NULL / kosong / \"0\" / teks / desimal tidak dikirim (worker memakai harga statis untuk ID itu)", async () => {
++  await serve({}, async (base) => {
++    const j = await (await get(base, "?ids=71,72,73,159,685,69")).json();
++    assert.deepEqual(j.items, [{ no: 69, price1: 3978000 }]);
++  });
++});
++
++test("banyak ID: 100 ID dalam satu request → satu query berparameter, hasil urut & unik", async () => {
++  const ids = Array.from({ length: MAX_IDS }, (_, i) => 1000 + i);
++  let n = 0, got;
++  await withQuery(async (sql, params) => { n++; got = params; return params.map((no) => ({ no, price1: String(no * 1000) })).reverse(); }, async () => {
++    await serve({}, async (base) => {
++      const j = await (await get(base, "?ids=" + [...ids].reverse().join(","))).json();
++      assert.equal(j.items.length, MAX_IDS);
++      assert.deepEqual(j.items.map((x) => x.no), ids);
++      assert.equal(j.items[0].price1, 1000000);
++    });
++  });
++  assert.equal(n, 1);
++  assert.deepEqual(got, ids);
++});
++
++test("database tidak tersedia (ECONNREFUSED / ENOTFOUND / pool tertutup) → 500 tanpa detail", async () => {
++  for (const code of ["ECONNREFUSED", "ENOTFOUND", "POOL_CLOSED", "ER_ACCESS_DENIED_ERROR", "ER_NO_SUCH_TABLE"]) {
++    const logged = [];
++    await withQuery(async () => { throw Object.assign(new Error(`${code}: 10.1.2.3:3306 databaseallitem`), { code }); }, async () => {
++      await serve({ log: (...a) => logged.push(a.join(" ")) }, async (base) => {
++        const r = await get(base);
++        assert.equal(r.status, 500, code);
++        assert.deepEqual(await r.json(), { ok: false, error: "server" });
++      });
++    });
++    assert.deepEqual(logged, [`[public-master-price] ${code}`]);
++  }
++});
++
++test("batas waktu: query yang menggantung diputus oleh deadline → 500 jauh sebelum timeout worker (4 detik)", async () => {
++  assert.ok(QUERY_TIMEOUT_MS < DEADLINE_MS && DEADLINE_MS < 4000, "urutan batas: query < deadline < worker");
++  assert.equal(masterPriceDeps.deadlineMs, DEADLINE_MS);
++  const d = masterPriceDeps.deadlineMs, logged = [];
++  masterPriceDeps.deadlineMs = 80;
++  try {
++    await withQuery(() => new Promise(() => {}), async () => {
++      await serve({ log: (...a) => logged.push(a.join(" ")) }, async (base) => {
++        const t0 = Date.now(), r = await get(base);
++        assert.equal(r.status, 500);
++        assert.deepEqual(await r.json(), { ok: false, error: "server" });
++        assert.ok(Date.now() - t0 < 1000, "berhenti di deadline");
++      });
++    });
++    // timeout mysql2 (PROTOCOL_SEQUENCE_TIMEOUT) juga jatuh ke 500
++    await withQuery(async () => { throw Object.assign(new Error("Query inactivity timeout"), { code: "PROTOCOL_SEQUENCE_TIMEOUT" }); }, async () => {
++      await serve({ log: (...a) => logged.push(a.join(" ")) }, async (base) => assert.equal((await get(base)).status, 500));
++    });
++  } finally { masterPriceDeps.deadlineMs = d; }
++  assert.deepEqual(logged, ["[public-master-price] MASTER_PRICE_TIMEOUT", "[public-master-price] PROTOCOL_SEQUENCE_TIMEOUT"]);
++});
++
++test("kontrak xionco-web: { ok: true, items: [{ no, price1 }], at } — no & price1 bilangan bulat > 0, urut naik, unik, at ISO UTC", async () => {
++  await serve({}, async (base) => {
++    const r = await get(base, "?ids=108,70,69");
++    assert.equal(r.status, 200);
++    assert.match(r.headers.get("content-type"), /^application\/json/);
++    const j = await r.json();
++    assert.equal(j.ok, true);
++    assert.match(j.at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
++    j.items.forEach((x, i) => {
++      assert.deepEqual(Object.keys(x), ["no", "price1"]);
++      assert.ok(Number.isSafeInteger(x.no) && x.no > 0 && Number.isSafeInteger(x.price1) && x.price1 > 0);
++      if (i) assert.ok(x.no > j.items[i - 1].no);
++    });
++    // galat: selalu { ok: false, error: string } tanpa items
++    for (const [q, h] of [["?ids=x", H], ["?ids=69", {}]]) {
++      const e = await (await get(base, q, h)).json();
++      assert.deepEqual(Object.keys(e).sort(), ["error", "ok"]);
++      assert.equal(e.ok, false);
++    }
++  });
++});

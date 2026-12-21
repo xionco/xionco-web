@@ -279,6 +279,11 @@ Versi mayor baru (`v6/`) hanya bila desainnya sudah benar-benar berbeda. Yang la
 `worker/index.js` (`/api/prices`) ke Cloudflare D1 `xionco-pricesubmit` (binding `DB` di `wrangler.jsonc`, dibuat otomatis saat deploy).
 Riwayat lengkap: `GET /api/prices?all=1` · per jenis: `GET /api/prices?sub=kursi.sofa`. Harga situs tidak berubah otomatis.
 
+**Master Price HIG** (16 Des 2026, bawaan mati) — harga produk dari `databaseallitem.price1` lewat `/api/master-price`
+(worker) berdasarkan `higprodukID` di katalog; gagal → harga `data/products.json`. Nyala: variabel worker `MASTER_PRICE_URL`
++ `masterPrice: true` di `data/features.json`. ID: `node tools/hig-map.js` · laporan: `node tools/hig-price-report.js` ·
+test: `node --test tests/`. Detail, audit & keputusan terbuka: [docs/master-price/README.md](docs/master-price/README.md).
+
 Hosting gratis yang selalu ter-update: **GitHub** (menyimpan kode + riwayat) → **Cloudflare Pages** (menayangkan situs).
 Setiap perubahan yang di-*push* ke GitHub otomatis online dalam ±1 menit.
 

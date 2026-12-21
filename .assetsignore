@@ -20,3 +20,6 @@ TASKS.md
 apps
 # kode Worker /api/prices (C111) — dijalankan Cloudflare, bukan file situs
 worker
+# laporan internal (audit harga, patch webserver, snapshot master) & test — JANGAN online
+docs
+tests

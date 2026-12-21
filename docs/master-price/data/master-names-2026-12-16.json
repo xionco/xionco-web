@@ -1,0 +1,31 @@
+{
+  "note": "Nama produk databaseallitem (db1) untuk ID yang harganya berbeda + kandidat padanan produk tanpa mapping. Dibaca read-only 16 Des 2026. Hanya untuk audit — tidak dipakai situs.",
+  "names": {
+    "2": "AETHER - SKY R100", "4": "AETHER - CLOUD K100", "6": "AETHER - HILL K40", "9": "ASHARA 34 - Adjustable Bed", "10": "ASHARA 54 - Nightstand",
+    "17": "CAMEO", "18": "CANIS", "22": "CAPRA DELUXE - Ottoman",
+    "26": "CUBIX 1 Seater AC - Gelap", "27": "CUBIX 1 Seater AC - Terang", "28": "CUBIX 1 Seater AL - Gelap", "29": "CUBIX 1 Seater AL - Terang",
+    "30": "CUBIX 1 Seater Ottoman - Gelap", "31": "CUBIX 1 Seater Ottoman - Terang", "32": "CUBIX 2 Seaters AC AC - Gelap", "33": "CUBIX 2 Seaters AC AC - Terang",
+    "34": "CUBIX 3 Seaters AC AL AC - Gelap", "35": "CUBIX 3 Seaters AC AL AC - Terang", "36": "CUBIX Bantal Besar", "37": "CUBIX Bantal Kecil", "38": "CUBIX Bantal Set",
+    "39": "CUBIX Coffee Table - Gelap", "40": "CUBIX Coffee Table - Terang", "41": "CUBIX Meja Sudut - Gelap", "42": "CUBIX Meja Sudut - Terang",
+    "55": "EORDE - Coffee Table", "58": "EORDE - TV Cabinet", "61": "GEOM", "62": "GLIZA",
+    "65": "GUISE 1 Seater", "66": "GUISE 2 Seaters", "67": "GUISE 3 Seaters", "68": "GUISE KYRIOS 1 Seater", "69": "GUISE KYRIOS 3 Seater",
+    "71": "HALVED 200", "88": "NORA - Dining Table", "103": "REGALE 8", "104": "REGALE LITE", "105": "REGALE X",
+    "124": "SOMNO 90cm - VIENNA", "128": "SOMNO BED PILLOW - Standar", "129": "SOMNO BED PILLOW - Standar Lite",
+    "131": "SYME Prestige", "132": "SYME Signature", "133": "TESSE",
+    "177": "SVALINN - Gold 2 mm", "178": "SVALINN - Silver 1 mm", "179": "SVALINN - Silver 2 mm", "196": "SVALINN - Black 1mm", "197": "SVALINN - Bronze 1mm", "198": "SVALINN - Emerald 1mm",
+    "647": "EACH - STORAGE TRAY - S", "648": "EACH - STORAGE TRAY - M", "649": "EACH - STORAGE TRAY - L", "659": "EACH - DRINKING GLASS",
+    "675": "AETHER - Cloud R7 100", "677": "AETHER - Cloud M1", "678": "VOID - Cloud G1", "694": "Lampu Stand OZ kap hitam", "695": "Lampu Stand OZ kap putih",
+    "707": "EORDE - Sofa Sectional -5 Seater Tanpa Mesin", "708": "EORDE - Sofa Sectional -5 Seater 1 Mesin", "709": "EORDE - Sofa Sectional -5 Seater 2 Mesin",
+    "710": "EORDE - Sofa Sectional -6 Seater Tanpa Mesin", "711": "EORDE - Sofa Sectional -6 Seater 1 Mesin", "712": "EORDE - Sofa Sectional -6 Seater 2 Mesin",
+    "713": "EORDE - Sofa Sectional -7 Seater Type A Tanpa Mesin", "714": "EORDE - Sofa Sectional -7 Seater Type A 1 Mesin", "715": "EORDE - Sofa Sectional -7 Seater Type A 2 Mesin",
+    "716": "EORDE - Sofa Sectional -7 Seater Type B Tanpa Mesin", "717": "EORDE - Sofa Sectional -7 Seater Type B 1 Mesin", "718": "EORDE - Sofa Sectional -7 Seater Type B 2 Mesin",
+    "719": "EORDE - Sofa Sectional -7 Seater Type C Tanpa Mesin", "720": "EORDE - Sofa Sectional -7 Seater Type C 1 Mesin", "721": "EORDE - Sofa Sectional -7 Seater Type C 2 Mesin",
+    "722": "EORDE - Sofa Sectional -7 Seater Type D Tanpa Mesin", "723": "EORDE - Sofa Sectional -7 Seater Type D 1 Mesin", "724": "EORDE - Sofa Sectional -7 Seater Type D 2 Mesin",
+    "725": "EORDE - Sofa Sectional -8 Seater Tanpa Mesin", "726": "EORDE - Sofa Sectional -8 Seater 1 Mesin", "727": "EORDE - Sofa Sectional -8 Seater 2 Mesin",
+    "728": "EORDE - Sofa Sectional -9 Seater Tanpa Mesin", "729": "EORDE - Sofa Sectional -9 Seater 1 Mesin", "730": "EORDE - Sofa Sectional -9 Seater 2 Mesin",
+    "763": "Barione- 3 Seater", "764": "Barione- 1 Seater", "768": "Guise - Ottoman", "769": "GUISE - Storage Bench",
+    "771": "DE LUNE Series | SW14 | Sofa Single Modern Minimalis Premium", "777": "AZEDRA", "797": "AETHER CLOUD - AE8", "806": "STAX Minimalis Stackable Chair SET 6",
+    "821": "SF3s 074", "824": "SF3s 142", "825": "SF3s 174", "831": "SF3S X07", "845": "MIERU - Round Wall Mirror"
+  },
+  "extraPrice1": { "6": 356400, "22": 2714000, "26": 1267875, "28": 1147125, "30": 1026375, "32": 2523675, "34": 3670800, "37": 81650, "39": 1288000, "103": 6699700, "104": 4340000, "105": 8645000 }
+}

@@ -95,35 +95,9 @@
   }
   var LAMP_T = { ceiling: 'Pendant light', wall: 'Wall light', floor: 'Floor lamp', table: 'Table lamp', auto: 'Light' };
   function darker(hx, k) { var n = parseInt(String(hx).slice(1), 16); if (!(n >= 0) || String(hx).length !== 7) return hx; var c = [n >> 16 & 255, n >> 8 & 255, n & 255]; if ((c[0] + c[1] + c[2]) / 765 < .55) return hx; return '#' + c.map(function (v) { return ('0' + Math.round(v * k).toString(16)).slice(-2); }).join(''); }
-  /* C114 (pemilik): "GEOM variantnya ada 2: frame white | grey | black, toptable white | grey | black" — varian = Frame,
-     sub-varian = Top table; harga & coret sama dengan toko; foto mengikuti warna daun meja (foto toko Putih / Abu-abu / Hitam);
-     model per kombinasi (assets/items/geom/model-<frame>-<top>.glb) → ganti pilihan = warna berganti di tempat. */
-  function geomVariants(p) {
-    var old = p.variants || [], o = function (k) { return old.filter(function (v) { return v.key === k; })[0] || old[0] || {}; };
-    var img = { white: o('Putih').img, grey: o('Abu-abu').img, black: o('Hitam').img }, L = { white: 'White', grey: 'Grey', black: 'Black' };
-    var HX = { white: '#ecebe8', grey: '#8d8e8f', black: '#1f1f1f' }, base = old[0] || {};
-    p._geom = 1; p.vTitle = 'Frame'; p.sTitle = 'Top table'; p.vmodels = {};
-    p.variants = ['white', 'grey', 'black'].map(function (f, i) {
-      return { key: 'frame-' + f, label: L[f], group: '', hex: HX[f], price: base.price || p.price, was: base.was || p.was, img: img[f] || base.img, on: i === 0,
-        subs: ['white', 'grey', 'black'].map(function (t, j) { p.vmodels[L[f] + '|' + L[t]] = 'assets/items/geom/model-' + f + '-' + t + '.glb'; return { label: L[t], hex: HX[t], price: base.price || p.price, was: base.was || p.was, img: img[t] || base.img, on: j === 0 }; }) };
-    });
-    p.variant = 0; p.model = 'assets/items/geom/model-white-white.glb';
-  }
-  /* C114 (pemilik): "POEL divan ada 2 produk, padahal tinggal dimasukkan ke dalam variant untuk no headrestnya" — POEL tanpa
-     headboard dilebur jadi varian POEL: Model (Headboard / No headboard) x Ukuran (90–200 cm), harga & foto tiap ukuran dari
-     produk asalnya (harga toko tidak berubah). Produk lama disembunyikan dari daftar; tautannya membuka POEL varian No headboard. */
-  var MERGED = { 'poel-platform-bed-no-headrest': { to: 'poel', v: 'no-headboard' } };
-  function poelMerge(list) {
-    var a = list.filter(function (p) { return p && p.id === 'poel'; })[0], b = list.filter(function (p) { return p && p.id === 'poel-platform-bed-no-headrest'; })[0];
-    if (!a || !b || a._merged) return list.filter(function (p) { return !(p && MERGED[p.id] && a); });
-    var sz = function (l) { return String(l).replace(/\s+/g, ''); }, vm = {};
-    var subs = function (p, key) { return (p.variants || []).map(function (v, i) { var lab = sz(v.label); vm[key + '|' + lab] = (p.vmodels && (p.vmodels[v.label] || p.vmodels[lab])) || p.model; return { label: lab, price: v.price, was: v.was, img: v.img, on: i === 0 }; }); };
-    var sa = subs(a, 'Headboard'), sb = subs(b, 'No headboard');
-    a.variants = [{ key: 'headboard', label: 'Headboard', group: '', price: sa[0] && sa[0].price, was: sa[0] && sa[0].was, img: a.img, on: true, subs: sa },
-      { key: 'no-headboard', label: 'No headboard', group: '', price: sb[0] && sb[0].price, was: sb[0] && sb[0].was, img: b.img, on: false, subs: sb }];
-    a.vmodels = vm; a.variant = 0; a.vTitle = 'Model'; a.sTitle = 'Ukuran'; a.type = 'Platform bed · divan'; a._merged = 1;
-    return list.filter(function (p) { return p !== b; });
-  }
+  /* C114 (pemilik): GEOM → Frame × Top table, POEL + POEL tanpa headboard → satu produk (Model × Ukuran).
+     Dipindah ke shared/catalog-norm.js (window.XCN) agar server menghitung harga dari katalog yang sama persis. */
+  var geomVariants = XCN.geomVariants, MERGED = XCN.MERGED, poelMerge = XCN.poelMerge;
   function normCatalog(list) {
     list = poelMerge(list);
     list.forEach(function (p) {
@@ -1792,12 +1766,17 @@
     if (!c.price) return null;
     var key = e.id + '|' + e.v + '|' + e.s + (e.kit ? '|r' + e.kit.rail + 'e' + e.kit.eu + 'u' + e.kit.usb : '');
     if (e.pil != null && e.pil >= 0) { var o2 = {}; for (var k2 in c) o2[k2] = c[k2]; o2.label = (c.label ? c.label + ' · ' : '') + cbxPilLab(p, e.v, e.pil); c = o2; key += '|p' + e.pil; }   // CUBIX: warna bantal
-    if (e.pc) { var o = {}; for (var k in c) o[k] = c[k]; o.price = pcPrice(c.price, e.pc); o.label = (c.label ? c.label + ' · ' : '') + pcLabel(e.pc); c = o; key += '|' + e.pc.w + 'x' + e.pc.d + e.pc.metal; }
+    if (e.pc) { var o = {}; for (var k in c) o[k] = c[k]; o.price = pcPrice(c.price, e.pc); if (!(o.price > 0 && isFinite(o.price))) return null; o.label = (c.label ? c.label + ' · ' : '') + pcLabel(e.pc); c = o; key += '|' + e.pc.w + 'x' + e.pc.d + e.pc.metal; }
     return { key: key, p: p, c: c, q: e.q, total: c.price * e.q, e: e };
   }
-  function bagLines() { return Object.keys(bag).map(function (k) { return line(bag[k]); }).filter(Boolean); }
-  function cleanBag() { Object.keys(bag).forEach(function (k) { if (!line(bag[k])) delete bag[k]; }); }
-  cleanBag();
+  /* line() memakai CBX / CBX_PACK, XC dan L yang baru diisi lebih bawah di berkas ini (var ter-hoist = undefined sebelum itu).
+     Karena itu cleanBag() + renderBag() pertama dijalankan di akhir inisialisasi (sebelum veil/start), bukan di sini.
+     safeLine: error saat membaca satu item → item dilewati (tampilan & total) tetapi TIDAK dihapus dari penyimpanan;
+     hanya item yang memang tidak sah (line() = null: produk hilang, tanpa harga, konfigurasi kosong) yang dibuang. */
+  var lineWarned = false;
+  function safeLine(e) { try { return line(e); } catch (err) { if (!lineWarned) { lineWarned = true; try { console.warn('[XIONCO] Item tas tidak terbaca — dilewati, tidak dihapus:', err); } catch (x) {} } return undefined; } }
+  function bagLines() { return Object.keys(bag).map(function (k) { return safeLine(bag[k]); }).filter(Boolean); }
+  function cleanBag() { Object.keys(bag).forEach(function (k) { if (safeLine(bag[k]) === null) delete bag[k]; }); }
   function bagCount() { return bagLines().reduce(function (n, l) { return n + l.q; }, 0); }
   function sumOf(lines) { return lines.reduce(function (n, l) { return n + l.total; }, 0); }
   function thumbOf(l) {
@@ -2718,7 +2697,7 @@
   leave.cubix = function (to) { cbxSel = null; if (CG.on) cgOpen(false); if (OWN_STAGE.indexOf(to) < 0) showFurniture(); };
   roomBadge();
   $('#bagCheckout').addEventListener('click', function () { openPay(Object.keys(bag).map(function (k) { return bag[k]; }), 'tas'); });
-  renderBag();
+  // renderBag() pertama: lihat akhir berkas (sesudah semua dependency line() terisi)
 
   /* ======================================================================
      AKUN — masuk / daftar (js/auth.js). Tidak wajib untuk membeli:
@@ -2780,11 +2759,11 @@
      Gateway pembayaran: js/pay.js (XPAY.pay)
      ====================================================================== */
   var XPAY = window.XPAY || { methods: [], zones: [], pay: function (o) { return Promise.resolve({ status: 'pending', ref: o.id }); } };
-  var coState = { items: [], from: 'tas', form: {}, addrId: null, newAddr: false, zone: null, install: false, method: null, done: null, busy: false, promo: '', promoIn: '', promoMsg: '' };
+  var coState = { items: [], from: 'tas', form: {}, addrId: null, newAddr: false, zone: null, install: false, method: null, done: null, busy: false, promo: '', promoIn: '', promoMsg: '', chg: null, failed: null };
   function openPay(items, from) {
     var u = me(), cst = store.get('xv5_customer', {});
     coState.items = items.map(function (e) { return JSON.parse(JSON.stringify(e)); });
-    coState.from = from; coState.done = null; coState.busy = false;
+    coState.from = from; coState.done = null; coState.busy = false; coState.chg = null; coState.failed = null;
     coState.form = Object.assign({ label: 'Rumah' }, cst, coState.form.name ? coState.form : {});
     if (u) { ['name', 'phone', 'email'].forEach(function (k) { if (u[k]) coState.form[k] = u[k]; }); var pa = XA.primary(); coState.addrId = pa ? pa.id : null; coState.newAddr = !pa; }
     else { coState.addrId = null; coState.newAddr = true; }
@@ -2793,7 +2772,7 @@
     if (current !== 'bayar') go('bayar');
     $('#payScroll').scrollTop = 0;
   }
-  function coLines() { return coState.items.map(line).filter(Boolean); }
+  function coLines() { return coState.items.map(safeLine).filter(Boolean); }
   function coAddr() { var u = me(); if (u && coState.addrId && !coState.newAddr) return (u.addresses || []).filter(function (a) { return a.id === coState.addrId; })[0] || null; return null; }
   function coZone() { var a = coAddr(), z = a ? a.zone : coState.form.zone; return XPAY.zones.filter(function (x) { return x.id === z; })[0] || null; }
   function coCalc() {
@@ -2813,6 +2792,7 @@
     var box = $('#coBody'), sc = $('#payScroll'), top = sc.scrollTop;
     if (coState.done) { box.innerHTML = coDoneHtml(coState.done); return; }
     var u = me(), k = coCalc();
+    if (coState.chg && coState.chg.fp !== coFp()) coState.chg = null;   // isi checkout diubah → rincian lama tidak berlaku
     if (!k.lines.length) { box.innerHTML = '<div class="empty-card is-on"><p class="txt">' + T('Tas masih kosong.') + '</p><a class="btn btn--line" href="#/koleksi" data-go="koleksi"><span>' + T('Lihat koleksi') + '</span></a></div>'; return; }
     var hasContact = coState.form.name && (coState.form.phone || '').replace(/\D/g, '').length >= 8;
     var html = '';
@@ -2857,7 +2837,7 @@
         '<dt>' + T('Ongkir') + '</dt><dd>' + (!z ? '—' : k.ship == null ? T('Dikonfirmasi') : k.ship ? rupiah(k.ship) : T('Gratis')) + '</dd>' +
         (k.inst ? '<dt>' + T('Pemasangan') + '</dt><dd>' + rupiah(k.inst) + '</dd>' : '') + '</dl>' +
         '<div class="co-total"><span class="eyebrow">' + T('Total') + '</span><b class="price">' + rupiah(k.total) + '</b></div>' +
-        '<button class="btn btn--gold btn--full" type="button" data-pay' + (coState.busy ? ' disabled' : '') + '><svg><use href="#i-card"/></svg><span>' + (coState.busy ? T('Memproses…') : XPAY.ready() ? T('Bayar') : T('Kirim pesanan')) + '</span></button>' +
+        (coState.chg ? coChangeHtml(coState.chg) : '<button class="btn btn--gold btn--full" type="button" data-pay' + (coState.busy ? ' disabled' : '') + '><svg><use href="#i-card"/></svg><span>' + (coState.busy ? T('Memproses…') : XPAY.ready() ? T('Bayar') : T('Kirim pesanan')) + '</span></button>') +
         '<p class="note" id="payNote">' + T('Pembayaran diproses aman melalui payment gateway resmi.') + '</p>' +
         '<p class="co-trust">' + T('Garansi 3 tahun') + (coLines().some(function (l) { return l.custom; }) ? ' · ' + T('custom dibuat setelah bayar') : '') + '</p></section></aside></div>';
     box.innerHTML = html;
@@ -2916,6 +2896,8 @@
     if ((b = e.target.closest('[data-m]'))) { coState.method = b.dataset.m; renderCo(true); return; }
     if (e.target.closest('[data-geo]')) { coGeo(); return; }
     if (e.target.closest('[data-pay]')) { coPay(); return; }
+    if (e.target.closest('[data-price-ok]')) { coAccept(); return; }
+    if (e.target.closest('[data-price-no]')) { coState.chg = null; renderCo(true); var pn = $('#payNote'); pn.textContent = T('Pesanan belum dikirim. Muat ulang halaman untuk melihat harga terbaru.'); pn.classList.add('is-err'); return; }
     if ((b = e.target.closest('[data-save-acc]'))) { coSaveAccount(b.dataset.saveAcc); return; }
   });
   function coGeo() {
@@ -2950,21 +2932,109 @@
       coPlace(k, u, contact, addr);
     });
   }
+  /* Tahap C (17-12-2026) — pesanan diverifikasi server SEBELUM dianggap tersimpan:
+     • tiap item membawa sel (identitas stabil: produk + kunci varian + label sub / kit / CUBIX / ukuran / penawaran / custom — bukan indeks),
+       pesanan membawa expect (angka yang dilihat pembeli) & ver;
+     • server menghitung ulang dari katalog publish → 409 price_changed = panel harga terbaru, pembeli menyetujui dulu (tidak dikirim ulang otomatis);
+     • 409 duplikat terpisah: mine = kiriman ulang yang sudah tersimpan; bentrok ID lain → ID baru (isi & harga sama);
+     • riwayat pesanan, pengosongan tas, layar "Pesanan tersimpan" & Lead Pixel hanya setelah server mengonfirmasi. */
+  var ORDER_VER = 'c1';
+  function orderId() {   // waktu (8) + 6 karakter acak (36^6 ≈ 2,2 miliar per milidetik) — pola server: XC-[A-Z0-9]{4,16}
+    var c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', r = '', a = new Uint32Array(6), i;
+    try { crypto.getRandomValues(a); } catch (e) { for (i = 0; i < 6; i++) a[i] = Math.floor(Math.random() * 4294967296); }
+    for (i = 0; i < 6; i++) r += c[a[i] % 36];
+    return 'XC-' + Date.now().toString(36).toUpperCase() + r;
+  }
+  function lineSel(l) {
+    var e = l.e || {};
+    if (l.quote) return { t: 'quote', code: String(e.code || ''), ref: l.ref || null };
+    if (e.type === 'cubix') return { t: 'cubix', mods: ((e.cfg && e.cfg.mods) || []).map(function (m) { return m && m.k; }) };
+    if (e.type === 'custom') return { t: 'custom' };
+    if (l.p.id === KIT_ID && l.c.kit) return { t: 'kit', pid: l.p.id, kit: { rail: l.c.kit.rail, eu: l.c.kit.eu, usb: l.c.kit.usb } };
+    var s = { t: 'product', pid: l.p.id, vk: l.c.v ? l.c.v.key : null, sl: l.c.sub ? l.c.sub.label : null };
+    if (e.pil != null && e.pil >= 0) { var pv = l.p.variants && l.p.variants[e.v], ps = pv && pv.subs && pv.subs[e.pil]; if (ps) s.pil = ps.label; }   // warna bantal CUBIX (tanpa pengaruh harga)
+    if (e.pc) s.pc = { w: e.pc.w, d: e.pc.d, metal: e.pc.metal, metal0: e.pc.metal0, w0: e.pc.w0, d0: e.pc.d0 };   // w0/d0 hanya informasi; server memakai data sendiri (Tahap D)
+    return s;
+  }
+  function orderExpect(o) { return { items: o.items.map(function (i) { return i.price; }), subtotal: o.subtotal, discount: o.discount, shipping: o.shipping == null ? null : o.shipping, install: o.install, total: o.total }; }
+  var orderBody = function (o) { var x = Object.assign({}, o); delete x.id; delete x.created; delete x.status; return JSON.stringify(x); };
   function coPlace(k, u, contact, addr) {
     var order = {
-      id: 'XC-' + Date.now().toString(36).toUpperCase(), created: Date.now(), account: u ? u.id : null,
+      id: orderId(), ver: ORDER_VER, created: Date.now(), account: u ? u.id : null,
       items: k.lines.map(function (l) { return { id: l.p.id, name: l.p.name, variant: l.c.label, qty: l.q, price: l.c.price, custom: l.custom ? l.e.cfg : undefined, adjust: l.e.pc || undefined, quote: l.quote ? l.e.code : undefined, quoteRef: l.ref }; }),
       subtotal: k.sub, discount: k.disc || 0, promo: k.disc ? k.promo.code : undefined, shipping: k.ship, install: k.inst, total: k.total, customer: contact, address: addr, method: coState.method, eta: eta(k.zone), src: window.XT ? XT.src() : undefined
     };
-    Promise.resolve(XPAY.pay(order)).catch(function () { return { status: 'failed' }; }).then(function (res) {
-      coState.busy = false; res = res || {};
-      order.status = res.status === 'paid' ? 'paid' : res.status === 'failed' ? 'failed' : 'pending';
-      if (order.status === 'failed') { renderCo(true); var n2 = $('#payNote'); n2.textContent = T('Pembayaran gagal. Silakan coba lagi atau pilih metode lain.'); n2.classList.add('is-err'); return; }
-      var orders = store.get('xv5_orders', []); orders.unshift(order); store.set('xv5_orders', orders.slice(0, 50));
-      if (window.XT) XT.order(order);   // pesanan + sumber ke server (D1) — tim tahu walau pembeli tidak membuka WhatsApp
-      if (coState.from === 'tas') { k.lines.forEach(function (l) { delete bag[l.key]; }); renderBag(); }
-      coState.done = order; coState.promo = coState.promoIn = coState.promoMsg = ''; renderCo(); $('#payScroll').scrollTop = 0; renderProfile();
+    order.items.forEach(function (it, i) { it.sel = lineSel(k.lines[i]); });
+    order.expect = orderExpect(order);
+    order = JSON.parse(JSON.stringify(order));
+    // kiriman sebelumnya gagal di jaringan & isinya sama → kirim ulang pesanan yang SAMA (ID sama): bila ternyata sudah tersimpan, server menjawab duplikat mine
+    var f = coState.failed, s = f && orderBody(f.order) === orderBody(order) ? f : { order: order, keys: k.lines.map(function (l) { return l.key; }), eid: null, tries: 0 };
+    Promise.resolve(XPAY.pay(s.order)).catch(function () { return { status: 'failed' }; }).then(function (res) {
+      res = res || {};
+      s.order.status = res.status === 'paid' ? 'paid' : res.status === 'failed' ? 'failed' : 'pending';
+      if (s.order.status === 'failed') { coState.busy = false; renderCo(true); var n2 = $('#payNote'); n2.textContent = T('Pembayaran gagal. Silakan coba lagi atau pilih metode lain.'); n2.classList.add('is-err'); return; }
+      coSend(s);
     });
+  }
+  var coFp = function () { var k = coCalc(); return JSON.stringify([k.lines.map(function (l) { return l.key + ':' + l.q; }), coState.promo, coState.install, k.zone && k.zone.id, coState.method]); };
+  function coSend(s) {
+    coState.busy = true; coState.chg = null; coState.failed = null; renderCo(true);
+    if (!s.eid) s.eid = window.XT && XT.eid ? XT.eid('Lead') : '';
+    var sent = window.XT ? XT.order(s.order, s.eid) : Promise.resolve({ ok: false });
+    sent.then(function (r) {
+      r = r || {};
+      if (r.ok || (r.error === 'duplikat' && r.mine)) { coSaved(s, r); return; }
+      coState.busy = false;
+      if (r.error === 'price_changed' && r.next) {
+        coState.chg = { s: s, r: r, fp: coFp() }; renderCo(true);
+        var ch = $('#coChange'); if (ch) ch.scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' });
+        return;
+      }
+      if (r.error === 'duplikat' && s.tries < 2) { s.tries++; s.order.id = orderId(); coSend(s); return; }   // ID sudah dipakai pesanan lain: ID baru, isi & harga tetap
+      // jaringan / server / verifikasi harga sementara tidak tersedia (503): kirim ulang pesanan yang SAMA
+      if (!r.error || r.error === 'server' || r.error === 'verify_unavailable') coState.failed = s;
+      renderCo(true);
+      var n = $('#payNote'), msg;
+      if (r.error === 'payload' || r.error === 'isi') msg = T('Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.');
+      else if (r.error === 'verify_unavailable') msg = T('Harga belum dapat diverifikasi saat ini. Pesanan belum dikirim — coba lagi sebentar lagi.');
+      else if (r.error === 'item_unavailable') msg = T('Produk ini tidak lagi tersedia: {x}. Hapus dari tas lalu muat ulang halaman.', { x: (r.items || []).map(function (x) { var it = s.order.items[x.i]; return it ? it.name + (it.variant ? ' · ' + it.variant : '') : x.name; }).join(', ') });
+      else msg = T('Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.');
+      n.textContent = msg; n.classList.add('is-err');
+    });
+  }
+  function coSaved(s, r) {
+    var order = s.order;
+    order.verify = r.verify || null;
+    if (window.XT && XT.lead) XT.lead(order, { eid: r.eid || s.eid, value: r.value, verify: r.verify });
+    var orders = store.get('xv5_orders', []); orders.unshift(order); store.set('xv5_orders', orders.slice(0, 50));
+    if (coState.from === 'tas') { s.keys.forEach(function (key) { delete bag[key]; }); renderBag(); }
+    coState.busy = false; coState.chg = coState.failed = null;
+    coState.done = order; coState.promo = coState.promoIn = coState.promoMsg = ''; renderCo(); $('#payScroll').scrollTop = 0; renderProfile();
+  }
+  // pembeli menyetujui rincian terbaru dari server → kirim ulang pesanan yang sama dengan angka server
+  function coAccept() {
+    var c = coState.chg; if (!c) return;
+    var o = c.s.order, n = c.r.next;
+    o.accepted = { from: o.expect.total };   // dicatat di snapshot server: pembeli menyetujui rincian terbaru (dari total lama ini)
+    o.items.forEach(function (it, i) { it.price = n.items[i]; });
+    o.subtotal = n.subtotal; o.discount = n.discount; o.shipping = n.shipping; o.install = n.install; o.total = n.total;
+    o.expect = orderExpect(o);
+    coSend(c.s);
+  }
+  function coChangeHtml(c) {
+    var o = c.s.order, n = c.r.next, rows = '';
+    var lab = { subtotal: T('Subtotal'), discount: T('Diskon'), shipping: T('Ongkir'), install: T('Pemasangan'), total: T('Total') };
+    var money = function (x) { return x == null ? T('Dikonfirmasi') : rupiah(x); };
+    (c.r.changes || []).forEach(function (x) {
+      var it = x.field === 'item' ? o.items[x.i] : null;
+      rows += '<dt>' + (it ? esc(it.name + (it.variant ? ' · ' + it.variant : '')) + ' × ' + it.qty : esc(lab[x.field] || x.field)) + '</dt><dd><s>' + money(x.from) + '</s> → ' + money(x.to) + '</dd>';
+    });
+    if (n.promo && !n.promo.ok) rows += '<dt>' + T('Kode promo') + '</dt><dd>' + esc(n.promo.code) + ' · ' + T('tidak berlaku') + '</dd>';
+    return '<div class="co-change" id="coChange"><p class="note is-err">' + T('Harga berubah sejak halaman dibuka. Periksa rincian terbaru lalu setujui untuk mengirim pesanan.') + '</p>' +
+      '<dl class="kv">' + rows + '</dl>' +
+      '<div class="co-total"><span class="eyebrow">' + T('Total terbaru') + '</span><b class="price">' + rupiah(n.total) + '</b></div>' +
+      '<button class="btn btn--gold btn--full" type="button" data-price-ok><span>' + T('Setujui harga baru & kirim pesanan') + '</span></button>' +
+      '<button class="btn btn--line btn--full" type="button" data-price-no><span>' + T('Batal') + '</span></button></div>';
   }
   function coDoneHtml(o) {
     var mlab = T(((XPAY.methods || []).filter(function (m) { return m.id === o.method; })[0] || {}).label || o.method);
@@ -5143,6 +5213,8 @@
     setTimeout(warm, 1800);
     setTimeout(gfxHello, 2500);   // C125: tanpa GPU → "Mode ringan aktif" (noticeOnce menunggu tirai pembuka terbuka)
   }
+  // Tas: dibersihkan & digambar setelah SEMUA dependency line() terisi (CBX, CBX_PACK, XC, L — lihat safeLine)
+  cleanBag(); renderBag();
   (function veil() {
     // pembuka "Sekejap": logo muncul sebentar lalu larut ke panggung (±1,2 dtk).
     // Tidak menunggu unduhan — panggung & foto dimuat di belakang (warm).

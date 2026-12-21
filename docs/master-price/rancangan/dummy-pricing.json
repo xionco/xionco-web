@@ -1,0 +1,31 @@
+{
+  "note": "DUMMY — simulasi rancangan kalkulator. BUKAN harga produksi; tidak dibaca situs. ID 900001+ sengaja di luar rentang databaseallitem.",
+  "master": { "900001": 10000000, "900002": 4000000 },
+  "catalog": {
+    "dummy-sofa": {
+      "baseId": 900001, "fallback": 9500000, "was": 20000000,
+      "groups": ["fabric", "legs", "foam", "pillows"]
+    },
+    "dummy-chair": {
+      "groups": ["fabric"],
+      "variants": {
+        "Standar": { "baseId": 900002, "fallback": 3800000 },
+        "Tanpa ID": { "fallback": 3500000 },
+        "Penawaran": {}
+      }
+    }
+  },
+  "rules": {
+    "round": 1000,
+    "size": { "min": 0.5, "max": 2 },
+    "groups": {
+      "fabric": { "type": "one", "options": { "standard": { "add": 0 }, "premium": { "add": 500000 } } },
+      "legs": { "type": "one", "options": { "metal": { "add": 0 }, "wood": { "add": 250000 } } },
+      "foam": { "type": "one", "options": { "standard": { "add": 0 }, "upgrade": { "add": 300000 } } },
+      "pillows": { "type": "many", "options": { "lumbar": { "add": 150000 }, "bolster": { "add": 200000 } } }
+    }
+  },
+  "expected": {
+    "dummy-sofa + premium + wood + upgrade": 11050000
+  }
+}
