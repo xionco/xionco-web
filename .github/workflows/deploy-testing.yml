@@ -95,6 +95,8 @@ jobs:
             echo "== salin server"
             rsync -rl --checksum deploy/server.mjs deploy/ecosystem.config.cjs "$APP/"
             rsync -rl --checksum --delete worker/ "$APP/worker/"
+            # worker/funnel.js mengimpor ../shared/*.js (kalkulator & verifikasi harga yang sama dengan browser)
+            rsync -rl --checksum --delete shared/ "$APP/shared/"
 
             export NVM_DIR="$HOME/.nvm"
             . "$NVM_DIR/nvm.sh"
