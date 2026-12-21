@@ -96,8 +96,10 @@ Tidak berubah:
 1. **Patch webserver** — Phase 6A ([phase-6a-webserver.md](phase-6a-webserver.md)): diimplementasikan dan diuji di salinan terisolasi
    (unit 19/19, MySQL sungguhan 8/8, E2E worker ↔ endpoint asli ↔ MySQL dengan data production). Patch gabungan:
    `webserver/master-price-endpoint.patch`. Sisa:
-   - patch sudah diterapkan ke working tree xionco-webserver (18 Des 2026, atas instruksi pengguna; belum di-commit);
-   - review tim webserver, commit, dan push dengan persetujuan terpisah;
+   - di-commit pengguna di xionco-webserver `development` sebagai `03d7ebaf` (21 Des 2026; 6 file, tanpa kunci); review AI di
+     repo asli: sesuai kriteria (phase-6a-webserver.md §10); belum di-push;
+   - kunci LOCAL dipasang di `.env` laptop; gladi lokal 21 Des: webserver `app.js` (kunci dari `.env`) ↔ situs dengan
+     `masterPrice` nyala → halaman `source network`, 209 ID; pesanan uji `XC-MXWWYCJOYAZNC4` diverifikasi `source: master`;
    - uji di MySQL 8.4 (lokal memakai MariaDB 10.4);
    - deploy endpoint `/api/public/master-price`.
 2. **Secret dan alamat:**
