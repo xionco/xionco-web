@@ -5,6 +5,11 @@ konfigurasi production. Harga yang tampil untuk pengunjung saat ini **tidak beru
 
 Tabel perbandingan lengkap per produk: [perbandingan-harga.md](perbandingan-harga.md).
 
+**Terbaru (18 Des 2026):** rekonsiliasi Phase 1 → [reconciliation-report.md](reconciliation-report.md) · aturan harga & alasan kunci (Phase 2)
+→ [aturan-harga.md](aturan-harga.md) · arsitektur sinkronisasi, waktu propagasi & cara menerapkan patch webserver (Phase 3)
+→ [sinkronisasi.md](sinkronisasi.md) · verifikasi pesanan di server dengan Master Price (Phase 4) → [verifikasi-pesanan.md](verifikasi-pesanan.md) · pengujian Phase 5 → [pengujian.md](pengujian.md) · **laporan akhir → [laporan-akhir.md](laporan-akhir.md)** · endpoint webserver (Phase 6A) → [phase-6a-webserver.md](phase-6a-webserver.md).
+Bagian di bawah adalah catatan 16 Des.
+
 **Struktur data & Price Calculator (16 Des 2026, diterapkan — fitur tetap mati):** setiap simpul harga memakai
 `price` (cadangan = Final sekarang) + `higprodukID` + `priceAdd` (tambahan terbukti, `tools/price-options.js`) / `priceFrom`
 (varian turunan, dibuat `tools/curate.js`) / `priceLock: true` (NEEDS REVIEW, ID salah, tanpa mapping). Kalkulasi:
@@ -53,7 +58,7 @@ shared/db.js ── XVDB.ready menunggu ─▶ GET /api/master-price?ids=…  �
   │  shared/master-price.js (XMP)       worker/master-price.js                       routers/publicmasterpricecode.js
   │  • ID unik & urut, batch ≤100       • validasi ids & respons                     • ids 1–100, query berparameter
   │  • cache perangkat 10 mnt           • cache 10 mnt per set ID (caches.default)   • SELECT no, price1 saja
-  │  • batas tunggu 2,5 dtk             • timeout 4 dtk, error tidak di-cache        • rate limit, kunci opsional
+  │  • batas tunggu 2,5 dtk             • timeout 4 dtk, error tidak di-cache        • kunci wajib, rate limit
   │  • gagal → harga statis             • alamat & kunci hanya di variabel CF
   ▼
 activeProducts() = katalog statis + price1 (per higprodukID)  →  listing · detail · tas · checkout
@@ -94,12 +99,13 @@ Aturan penerapan harga (`shared/master-price.js`):
 ### xionco-webserver — patch, **belum diterapkan** ([`webserver/`](webserver/))
 | File | Isi |
 |---|---|
-| `src/services/publicMasterPrice.js` *(baru)* | `parseIds`, `toPrice`, `getMasterPrices` — `SELECT no, price1 FROM databaseallitem WHERE no IN (?,…)`. |
-| `src/routers/publicmasterpricecode.js` *(baru)* | Router GET saja, rate limit, kunci opsional `PUBLIC_MASTER_PRICE_KEY`. |
+| `src/services/publicMasterPrice.js` *(baru)* | `parseIds`, `toPrice` (bulat saja), `getMasterPrices` — `SELECT no, price1 … WHERE no IN (?,…) AND hidden <> 'true'`. |
+| `src/routers/publicmasterpricecode.js` *(baru)* | Router GET saja, **kunci wajib** `PUBLIC_MASTER_PRICE_KEY_<ENV>` (≥ 32 karakter), rate limit per socket, `no-store`. |
 | `src/routers/index.js` | [`routers-index.patch`](webserver/routers-index.patch): `app.use("/api/public/master-price", …)` sebelum router `/api` lain (dicek `git apply --check`: bersih). |
-| `test/public-master-price.test.js` *(baru)* | 9 test HTTP (express sungguhan, DB tiruan). |
+| `.env.example` | [`env-example.patch`](webserver/env-example.patch): dokumentasi `PUBLIC_MASTER_PRICE_KEY_LOCAL/_BETA/_PRODUCTION`. |
+| `test/public-master-price.test.js` *(baru)* | 13 test HTTP (express sungguhan, DB tiruan). |
 
-Menerapkan (setelah review): salin 3 file baru ke path yang sama, lalu `git apply docs/master-price/webserver/routers-index.patch` dari root xionco-webserver, lalu `npm test`.
+Cara menerapkan dan hasil uji (Phase 3, 18 Des 2026): lihat [sinkronisasi.md](sinkronisasi.md).
 
 ---
 
@@ -109,8 +115,8 @@ Menerapkan (setelah review): salin 3 file baru ke path yang sama, lalu `git appl
 |---|---|
 | Kebocoran kolom internal (HPP, investor, harga bawah) | Query hanya `no, price1`; test memastikan kolom lain tidak terkirim. |
 | SQL injection | ID divalidasi regex + placeholder `?`; test memastikan nilai tidak masuk teks SQL. |
-| Endpoint publik di-scrape / dibanjiri | Rate limit per IP (60/menit; 600 dengan kunci), cache worker 10 menit. **Catatan:** semua permintaan worker datang dari IP Cloudflare → bila dibanjiri lewat ID acak, batas ini juga bisa menahan worker → situs fallback ke harga statis (gagal aman). Disarankan mengisi `PUBLIC_MASTER_PRICE_KEY` + `MASTER_PRICE_KEY` agar endpoint hanya untuk worker. |
-| Alamat server internal terekspos | Hanya di variabel Cloudflare; respons & error worker tidak memuat alamat/kunci (diuji). `redirect: 'error'`, URL wajib https (http hanya localhost). |
+| Endpoint publik di-scrape / dibanjiri | Phase 3: kunci **wajib** (tanpa kunci → 503/401, tidak ada data); kunci salah dibatasi per alamat socket (X-Forwarded-For tidak memberi kuota baru); permintaan berkunci 600/menit total; cache worker 10 menit. |
+| Alamat server internal terekspos | Hanya di variabel Cloudflare; respons & error worker tidak memuat alamat/kunci (diuji). Redirect tidak diikuti (`redirect: 'manual'` → 3xx = 502; `'error'` ditolak Workers tanpa compatibility flag — temuan Phase 5), URL wajib https (http hanya localhost). |
 | Error dianggap harga sah | Error (HTTP, timeout, JSON rusak, > 200 KB, bentuk salah) → no-store, tidak di-cache di worker maupun perangkat. |
 | Harga 0 / kosong | Ditolak di webserver, worker, dan klien (diuji). |
 | **Harga berubah-ubah antar kunjungan** | Tas menghitung ulang dari katalog: bila API gagal, harga kembali ke statis (contoh uji: SYME Prestige 7.865.000 → 10.867.500). Selama `products.json` belum disamakan dengan master, perbedaan ini terlihat pembeli. |

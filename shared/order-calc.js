@@ -58,7 +58,8 @@
     if (!Array.isArray(items)) throw new Error('katalog tidak sah');
     var l = clone(items).map(normProduct).filter(function (p) { return p.status === 'aktif'; });
     var mp = opts.master || XMP;
-    if (opts.prices && mp && mp.apply) mp.apply(l, opts.prices);
+    // opts.maxDelta: hanya server (uji ketergantungan price1, shared/price-index.js) — browser tidak pernah mengisinya
+    if (opts.prices && mp && mp.apply) mp.apply(l, opts.prices, opts.maxDelta != null ? { maxDelta: opts.maxDelta } : undefined);
     l = XCN.normalize(l);
     var byId = {}; l.forEach(function (p) { byId[p.id] = p; });
     return { list: l, byId: byId };

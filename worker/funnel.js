@@ -22,6 +22,10 @@
                       tidak ada → 409 item_unavailable. Disimpan: data = { v: 4, client, server: { status, at, eid, path: 'c1', snapshot } }
                       (snapshot = rincian harga + versi katalog & kalkulator, ditulis sekali). Browser lama tetap diterima lewat jalur
                       legacy yang ditandai: server.path 'legacy', verified false, server.catalog = versi katalog saat diterima.
+                      Phase 4 (18-12-2026, verifier 'd2'): masterPrice nyala → produk pesanan yang memakai price1 dihitung ulang server
+                      (XPI view master: pipeline browser yang sama) dengan price1 dari masterPricesFor() (cache edge yang sama dengan
+                      browser). price1 tidak bisa diambil → 503 verify_unavailable reason 'master_unavailable' (TIDAK memakai harga
+                      browser, TIDAK diam-diam memakai harga statis). Snapshot: catalog.source 'master', master { at, prices }, item.src.
    GET  /api/ref/KODE (header x-admin-key)                                   → sumber, event & pesanan untuk kode itu
 
    Kunci (Cloudflare › Workers › xionco-web › Settings › Variables, semua kosong = dummy):
@@ -34,7 +38,8 @@ import XOC from '../shared/order-calc.js';        // kalkulator pesanan (sama de
 import XCR from '../shared/checkout-rules.js';    // promo, ongkir, pasang
 import XOS from '../shared/order-shadow.js';      // shadow calculation (Tahap B)
 import XOV from '../shared/order-verify.js';      // verifikasi payload checkout c1 (Tahap C) — verifier d1 (Tahap D)
-import XPI from '../shared/price-index.js';       // indeks harga ringkas hasil build (Tahap D)
+import XPI from '../shared/price-index.js';       // indeks harga ringkas hasil build (Tahap D) + kerangka harga master (Phase 4)
+import { masterPricesFor } from './master-price.js';   // price1 lewat jalur & cache yang sama dengan browser (Phase 4)
 
 export const FUNNEL_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS funnel_event (
@@ -165,14 +170,25 @@ async function orderC1(req, env, url, ctx, json, b, o) {
     console.error('[order] verifikasi harga tidak tersedia:', e.reason || 'error', str(e.message, 200));   // terlihat di log Workers
     return json({ ok: false, error: 'verify_unavailable', id: o.id, reason: e.reason || 'error' }, 503);
   }
-  if (c.features && c.features.masterPrice) return json({ ok: false, error: 'verify_unavailable', id: o.id, reason: 'masterPrice' }, 503);   // harga master belum dihitung server (Tahap F)
-  const v = XOV.check(o, { index: c.index, rules: XCR });
+  let index = c.index, master = null;
+  if (c.features && c.features.masterPrice) {   // Phase 4: harga master dihitung server
+    const need = c.index.ids(XOV.pidsOf(o, c.index));   // hanya item yang harganya bergantung pada price1 (terkunci/statis tidak)
+    if (need.length) {
+      const mp = await masterPricesFor(env, ctx, url.origin, c.index.allIds, need);
+      if (!mp.ok) {
+        console.error('[order] harga master tidak tersedia:', mp.reason);
+        return json({ ok: false, error: 'verify_unavailable', id: o.id, reason: 'master_unavailable' }, 503);
+      }
+      index = c.index.master(mp.prices); master = { at: mp.at, prices: mp.prices };
+    }
+  }
+  const v = XOV.check(o, { index, rules: XCR });
   if (v.bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: v.bad.slice(0, 20) }, 400);
   if (v.unavailable.length) return json({ ok: false, error: 'item_unavailable', id: o.id, items: v.unavailable.slice(0, 50) }, 409);
   if (!v.ok) return json({ ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
     items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason || null, unit: x.unit, expect: x.expect })) }, 409);
   const at = new Date().toISOString(), eid = b.eid && EID.test(b.eid) ? b.eid : '', src = o.src && typeof o.src === 'object' ? o.src : {};
-  const snap = XOV.snapshot(o, v, { at, index: c.index, rules: XCR }), value = snap.verified ? snap.total : null;
+  const snap = XOV.snapshot(o, v, { at, index, rules: XCR, master }), value = snap.verified ? snap.total : null;
   const server = { status: 'pending', at, eid, path: 'c1', snapshot: snap };
   const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
     .bind(o.id, b.vid, b.ref, snap.total, server.status, touch(src.first), touch(src.last), JSON.stringify({ v: 4, client: o, server })).first();

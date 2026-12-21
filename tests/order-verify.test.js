@@ -265,10 +265,11 @@ test('snapshot: rincian per item, promo, ongkir, pasang, total, versi katalog (s
   const s = XOV.snapshot(o, r, { at, index: F.IDX, rules: XCR });
   const sha = require('crypto').createHash('sha256').update(F.DOC_BUF).digest('hex');
   assert.deepEqual(s.catalog, { sha256: sha, bytes: F.DOC_BUF.length, products: F.CAT.list.length, source: 'static' });
-  assert.deepEqual(s.calc, { verify: 'd1', index: 'xpi1', rules: XOV.rulesHash(XCR) });
+  assert.equal(s.master, null, 'tanpa harga master');
+  assert.deepEqual(s.calc, { verify: 'd2', index: 'xpi2', rules: XOV.rulesHash(XCR) });
   assert.match(s.calc.rules, /^fnv1a:[0-9a-f]{8}$/);
   assert.equal(s.at, at);
-  assert.deepEqual(s.items[0], { i: 0, kind: 'product', name: 'KYRIOS', qty: 2, status: 'verified', reason: null, pid: 'kyrios', vk: 'Faux-BLACK', sl: null, label: 'Faux leather · Black', base: 4668000, adds: [], unit: 4668000, line: 9336000 });
+  assert.deepEqual(s.items[0], { i: 0, kind: 'product', name: 'KYRIOS', qty: 2, status: 'verified', reason: null, pid: 'kyrios', vk: 'Faux-BLACK', sl: null, label: 'Faux leather · Black', src: 'static', base: 4668000, adds: [], unit: 4668000, line: 9336000 });
   assert.deepEqual(s.items[1].adds, [{ t: 'dims', w: 210.6, d: 85, w0: 195, d0: 85, f: 210.6 / 195 }]);
   assert.equal(s.items[1].status, 'unverified');
   assert.deepEqual(s.items[2].kit, { rail: 100, eu: 2, usb: 1 });

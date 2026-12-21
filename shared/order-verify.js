@@ -13,6 +13,9 @@
          penawaran (quote) · Customize (custom) · Sesuaikan ukuran (dims: rumus dari harga dasar server, ukuran asal dari browser)
          · ukuran + logam (metal). Harganya = angka yang disetujui pembeli, ditandai, wajib konfirmasi tim.
      • snapshot(): rincian harga + versi katalog (sha256 products.json) + versi kalkulator, ditulis SEKALI saat pesanan disimpan.
+   Phase 4 (18-12-2026, verifier 'd2'): index boleh berupa view harga master (XPI.open(ix).master(prices)) — produk yang memakai
+     price1 dihitung ulang server dengan pipeline browser yang sama (XPC: base / add-on / turunan / kunci). pidsOf(order) = produk
+     yang harganya dibutuhkan pesanan (untuk mengambil price1). snapshot mencatat sumber harga per item + price1 yang dipakai.
    Bukan enforcement (pesanan partial tetap diterima & ditandai) — enforcement menunggu persetujuan pemilik.
 
    API: window.XOV (di Node: module.exports)
@@ -21,7 +24,9 @@
      validate(order)                      → [] | daftar kesalahan payload (400)
      check(order, { index, rules })       → { ok, status, items[], next{}, changes[], calc|null, unverified[], unavailable[], bad[] }
          index = XPI.open(indeks) · bad → 400 · unavailable → 409 item_unavailable · ok false → 409 price_changed
-     snapshot(order, result, meta)        → snapshot pesanan (meta { at, index, rules })
+     pidsOf(order[, index])               → ID produk katalog yang menentukan harga pesanan (produk, kit, sumber CUBIX); dengan index:
+                                            hanya item yang harganya bergantung pada price1 (index.masterDep) — pilihan terkunci tidak
+     snapshot(order, result, meta)        → snapshot pesanan (meta { at, index, rules, master? { at, prices } })
    ========================================================================== */
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -30,7 +35,7 @@
   else root.XOV = api;
 })(typeof self !== 'undefined' ? self : this, function (XOC) {
   'use strict';
-  var VER = 'd1', PAYLOAD = 'c1', MAX_ITEMS = 200, MAX_QTY = 999;
+  var VER = 'd2', PAYLOAD = 'c1', MAX_ITEMS = 200, MAX_QTY = 999;
   var TYPES = { product: 1, kit: 1, cubix: 1, quote: 1, custom: 1 };
   var PC = ['w', 'd', 'w0', 'd0', 'metal', 'metal0'];
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -89,6 +94,18 @@
       if ((kind === 'quote' || kind === 'custom') && !pos(it.price)) err.push(p + '.price');   // harga yang disetujui pembeli harus > 0
     });
     return err;
+  }
+
+  /* produk katalog yang harganya dipakai pesanan (sudah lolos validate): produk & kit = item.id, CUBIX = produk sumber modul & paket */
+  function pidsOf(o, ix) {
+    var seen = {}, out = [], add = function (id) { if (!seen[id]) { seen[id] = 1; out.push(id); } };
+    (o.items || []).forEach(function (it) {
+      var k = kindOf(it);
+      if (ix && ix.masterDep && it.sel && !ix.masterDep(k, it.sel)) return;   // pilihan terkunci / statis: tidak butuh price1
+      if (k === 'product' || k === 'kit') add(String(it.id));
+      else if (k === 'cubix') { Object.keys(XOC.CBX_MOD).forEach(function (m) { add(XOC.CBX_MOD[m].pid); }); XOC.CBX_PACK.forEach(function (pk) { add(pk.pid); }); }
+    });
+    return out;
   }
 
   /* satu item → hasil server */
@@ -173,11 +190,13 @@
     return {
       v: 1, at: meta.at,
       calc: { verify: VER, index: ix.gen, rules: rulesHash(rules) },
-      catalog: { sha256: ix.sha256, bytes: ix.bytes, products: ix.items, source: 'static' },
+      catalog: { sha256: ix.sha256, bytes: ix.bytes, products: ix.items, source: ix.source === 'master' ? 'master' : 'static' },
+      master: meta.master ? { at: meta.master.at || null, prices: meta.master.prices || {} } : null,
       items: r.items.map(function (x) {
         var e = { i: x.i, kind: x.kind, name: x.name, qty: x.qty, status: x.status, reason: x.reason || null };
         ['pid', 'vk', 'sl', 'kit', 'mods', 'code', 'label', 'base'].forEach(function (k) { if (x[k] !== undefined) e[k] = x[k]; });
         e.adds = x.pc ? [x.pc.metal !== x.pc.metal0 ? { t: 'metal', w: x.pc.w, d: x.pc.d, w0: x.pc.w0, d0: x.pc.d0, from: x.pc.metal0, to: x.pc.metal } : { t: 'dims', w: x.pc.w, d: x.pc.d, w0: x.pc.w0, d0: x.pc.d0, f: (x.pc.w / x.pc.w0) * (x.pc.d / x.pc.d0) }] : [];
+        e.src = ix.source === 'master' && ix.dep && (x.kind === 'cubix' ? XOC.CBX_PACK.concat(Object.keys(XOC.CBX_MOD).map(function (m) { return XOC.CBX_MOD[m]; })).some(function (q) { return ix.dep(q.pid); }) : x.pid != null && ix.dep(x.pid)) ? 'master' : x.kind === 'quote' || x.kind === 'custom' ? 'client' : 'static';
         e.unit = x.unit; e.line = x.unit * x.qty;
         return e;
       }),
@@ -189,5 +208,5 @@
       accepted: isObj(o.accepted) && money(o.accepted.from) ? { from: o.accepted.from } : null
     };
   }
-  return { VER: VER, PAYLOAD: PAYLOAD, kindOf: kindOf, validate: validate, check: check, snapshot: snapshot, rulesHash: rulesHash };
+  return { VER: VER, PAYLOAD: PAYLOAD, kindOf: kindOf, pidsOf: pidsOf, validate: validate, check: check, snapshot: snapshot, rulesHash: rulesHash };
 });

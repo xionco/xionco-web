@@ -1,0 +1,18 @@
+diff --git a/.env.example b/.env.example
+index 3adc0a6..012abbe 100644
+--- a/.env.example
++++ b/.env.example
+@@ -40,6 +40,13 @@ AUTH_COOKIE_SECRET_LOCAL=
+ AUTH_COOKIE_SECRET_BETA=
+ AUTH_COOKIE_SECRET_PRODUCTION=
+ 
++# Kunci GET /api/public/master-price (harga Master untuk situs XIONCO, dipanggil Cloudflare Worker xionco-web).
++# WAJIB >= 32 karakter; kosong / terlalu pendek = endpoint mati (503). Nilai yang sama diisi sebagai secret
++# MASTER_PRICE_KEY di worker. Generate per environment dengan: openssl rand -hex 32
++PUBLIC_MASTER_PRICE_KEY_LOCAL=
++PUBLIC_MASTER_PRICE_KEY_BETA=
++PUBLIC_MASTER_PRICE_KEY_PRODUCTION=
++
+ # Login By Phone (OTP lewat WhatsApp). Satu webhook dipakai di SEMUA
+ # environment (local/beta/production) — tidak ada mode dry-run, semua
+ # environment benar-benar mengirim pesan WhatsApp sungguhan (di luar

@@ -85,13 +85,14 @@ function listAssets() {
   return out;
 }
 
-/* /api/master-price lokal: menjalankan worker/master-price.js apa adanya (tanpa cache Cloudflare).
-   Isi env MASTER_PRICE_URL (+ MASTER_PRICE_KEY) sebelum `node tools/serve.js`; kosong → 503 → situs memakai harga statis. */
+/* /api/master-price lokal: modul worker yang sama + cache memori bersama dengan verifikasi /api/order (tools/master-price-local.js).
+   Isi env MASTER_PRICE_URL + MASTER_PRICE_KEY (≥ 32 karakter) sebelum `node tools/serve.js`; kosong → 503 → harga statis.
+   MASTER_PRICE_CACHE=0 → tanpa cache (uji perubahan price1 langsung). */
+const masterLocal = require('./master-price-local');
 function masterPriceLocal(req, res) {
-  import('../worker/master-price.js').then((m) => {
-    const url = new URL(req.url, 'http://localhost');
-    return m.masterPrice(new Request(url, { method: req.method }), process.env, null, url, { cache: null });
-  }).then((r) => r.text().then((t) => { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(t); }))
+  const url = new URL(req.url, 'http://localhost');
+  masterLocal.handle(new Request(url, { method: req.method }), url)
+    .then((r) => r.text().then((t) => { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(t); }))
     .catch((e) => send(res, 500, { ok: false, error: 'server' }));
 }
 

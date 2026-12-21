@@ -138,7 +138,7 @@ test('DITUTUP T10 (BL6): snapshot lengkap + versi katalog (sha256); pesanan lama
   const ref = await call(env, '/api/ref/' + REF, null, { method: 'GET', headers: { 'x-admin-key': 'k' } });
   assert.equal(ref.json.orders[0].total, o.total);
   const snap = rowOf(env, o.id).data.server.snapshot;
-  assert.deepEqual(Object.keys(snap).sort(), ['accepted', 'at', 'calc', 'catalog', 'discount', 'install', 'items', 'promo', 'shipping', 'subtotal', 'total', 'v', 'verified']);
+  assert.deepEqual(Object.keys(snap).sort(), ['accepted', 'at', 'calc', 'catalog', 'discount', 'install', 'items', 'master', 'promo', 'shipping', 'subtotal', 'total', 'v', 'verified']);
   assert.match(snap.catalog.sha256, /^[0-9a-f]{64}$/);
-  assert.deepEqual(Object.keys(snap.items[0]).sort(), ['adds', 'base', 'i', 'kind', 'label', 'line', 'name', 'pid', 'qty', 'reason', 'sl', 'status', 'unit', 'vk']);
+  assert.deepEqual(Object.keys(snap.items[0]).sort(), ['adds', 'base', 'i', 'kind', 'label', 'line', 'name', 'pid', 'qty', 'reason', 'sl', 'src', 'status', 'unit', 'vk']);
 });

@@ -22,7 +22,8 @@ test('data/price-index.json yang dipublish cocok dengan data/products.json (sha2
   assert.equal(ix.src.sha256, crypto.createHash('sha256').update(F.DOC_BUF).digest('hex'));
   assert.deepEqual(XPI.check(ix), []);
   const size = fs.statSync(FILE).size;
-  assert.ok(size < 200 * 1024, 'indeks ringkas: ' + size + ' byte');
+  // Phase 4: + kerangka harga master (±95 KB) untuk produk yang memakai price1 — CPU diukur tools/bench-order-cpu.js
+  assert.ok(size < 256 * 1024, 'indeks ringkas: ' + size + ' byte');
   assert.ok(size < F.DOC_BUF.length / 5, 'jauh lebih kecil dari katalog penuh');
 });
 

@@ -1,0 +1,8 @@
+// E2E Phase 5 — salinan wrangler.jsonc untuk `wrangler dev` lokal (D1 lokal, tanpa akun Cloudflare). Tidak untuk deploy.
+{
+  "name": "xionco-web-e2e",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./", "binding": "ASSETS", "html_handling": "auto-trailing-slash" },
+  "d1_databases": [ { "binding": "DB", "database_name": "xionco-pricesubmit-e2e", "database_id": "00000000-0000-0000-0000-000000000000" } ]
+}

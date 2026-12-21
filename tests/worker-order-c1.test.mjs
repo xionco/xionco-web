@@ -57,7 +57,7 @@ test('c1 lengkap & harga sama → 200 { ok, id, ref, verify: verified, value = t
     assert.equal(x.data.server.path, 'c1');
     const sn = x.data.server.snapshot;
     assert.deepEqual(sn.catalog, { sha256: SHA, bytes: F.DOC_BUF.length, products: F.CAT.list.length, source: 'static' }, 'versi katalog = sha256 products.json');
-    assert.deepEqual([sn.calc.verify, sn.calc.index], ['d1', 'xpi1']);
+    assert.deepEqual([sn.calc.verify, sn.calc.index], ['d2', 'xpi2']);
     assert.deepEqual([sn.verified, sn.subtotal, sn.discount, sn.shipping.cost, sn.install.cost, sn.total], [true, o.expect.subtotal, o.expect.discount, o.expect.shipping, o.expect.install, o.expect.total]);
     assert.deepEqual(sn.items.map((i) => [i.pid, i.label, i.unit]), [['kyrios', 'Faux leather · Black', 4668000], ['cameo', sn.items[1].label, o.items[1].price], ['vazratrack', sn.items[2].label, o.items[2].price]]);
     assert.ok(!isNaN(Date.parse(sn.at)));
@@ -96,11 +96,11 @@ test('FAIL-CLOSED: indeks hilang / JSON rusak / bentuk rusak / basi, katalog tak
     const broken = JSON.parse(JSON.stringify(good)); broken.products.kyrios.v['Faux-BLACK'].p[0] = -1;
     const cases = [
       ['index_missing', { '/data/price-index.json': resp('tidak ada', 404) }],
-      ['index_corrupt', { '/data/price-index.json': resp('{"v":1,"gen":"xpi1","src"') }],
+      ['index_corrupt', { '/data/price-index.json': resp('{"v":1,"gen":"xpi2","src"') }],
       ['index_corrupt', { '/data/price-index.json': resp(JSON.stringify(broken)) }],
       ['index_stale', { '/data/products.json': catalogWith((items) => { items.find((p) => p.id === 'kyrios').variants[0].price += 1; })['/data/products.json'] }],
       ['catalog_unavailable', { '/data/products.json': resp('x', 500) }],
-      ['masterPrice', { '/data/features.json': resp(JSON.stringify({ features: { masterPrice: true } })) }]
+      ['master_unavailable', { '/data/features.json': resp(JSON.stringify({ features: { masterPrice: true } })) }]   // Phase 4: nyala tanpa MASTER_PRICE_URL
     ];
     for (const [reason, over] of cases) {
       _resetCatalog();
