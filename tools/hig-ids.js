@@ -61,6 +61,11 @@ const ID_FIXES = [
   { product: 'void-sky-vx1', node: '', from: 678, to: 847, evidence: '#678 "VOID - Cloud G1" → #847 "SKY VX1" (price1 819.000 = katalog)' },
   { product: 'poel-modular-cabinet', node: 'Drawer', from: 737, to: 740, evidence: '#737 "POEL - Modular Wardrobe (Drawer)" → #740 "POEL - Modular Cabinet (Drawer)" (price1 3.200.000 = katalog)' },
 ];
+/* Produk yang belum ada di salinan sumber toko (data/source/xionco-shop-live.json) tetapi ID HIG-nya sudah dipastikan. Hanya dipakai
+   selama sumber tidak memuat shopId itu; setelah sumber diimpor ulang, pemetaan normal yang berlaku. */
+const ID_ADDS = [
+  { product: 'aether-k40', shopId: 240, id: 6, evidence: '#6 "AETHER - HILL K40" (price1 356.400 = harga xionco.shop 240, dicek 29 Des 2026)' },
+];
 function fixId(pid, node, id) {
   const f = ID_FIXES.find((x) => x.product === pid && x.node === node && x.from === id);
   return f ? f.to : id;
@@ -77,7 +82,11 @@ function annotate(items, index) {
     if (p.local) { st.local++; return; }                 // produk lokal / turunan (mis. CAPRA Deluxe Ottoman): bukan halaman toko
     if (!p.shopId) { st.noShop++; return; }
     const r = index.get(Number(p.shopId));
-    if (!r) { st.missing.push(p.id); return; }
+    if (!r) {
+      const add = ID_ADDS.find((x) => x.product === p.id && x.shopId === Number(p.shopId));
+      st.missing.push(p.id); if (add) set(p, add.id);
+      return;
+    }
     let any = false;
     st.nodes++; if (set(p, fixId(p.id, '', r.top))) { any = true; st.nodesMapped++; }
     (p.variants || []).forEach((v) => {

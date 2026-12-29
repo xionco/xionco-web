@@ -15,6 +15,8 @@ const path = require('path');
 const FILE = process.env.XIONCO_FUNNEL_FILE || path.join(__dirname, '..', 'data', 'private', 'funnel.json');   // test: file sementara
 const XOC = require('../shared/order-calc.js');
 const XCR = require('../shared/checkout-rules.js');
+const XCR10 = require('../shared/checkout-rules-v10.js');
+const RULES = { c1: XCR, c2: XCR10 };   // sama dengan worker/funnel.js
 const XOS = require('../shared/order-shadow.js');
 const XOV = require('../shared/order-verify.js');
 const XPI = require('../shared/price-index.js');
@@ -50,7 +52,7 @@ async function orderC1(res, send, b, o) {
       index = c.index.master(mp.prices); master = { at: mp.at, prices: mp.prices };
     }
   }
-  const v = XOV.check(o, { index, rules: XCR });
+  const v = XOV.check(o, { index, rules: RULES[o.ver] });
   if (v.bad.length) return send(res, 400, { ok: false, error: 'payload', id: o.id, detail: v.bad.slice(0, 20) });
   if (v.unavailable.length) return send(res, 409, { ok: false, error: 'item_unavailable', id: o.id, items: v.unavailable.slice(0, 50) });
   if (!v.ok) return send(res, 409, { ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
@@ -64,9 +66,9 @@ async function orderC1(res, send, b, o) {
     return send(res, 409, r);
   }
   const at = new Date().toISOString(), src = o.src && typeof o.src === 'object' ? o.src : {}, eid = /^[A-Za-z0-9_.-]{1,64}$/.test(b.eid || '') ? b.eid : '';
-  const snap = XOV.snapshot(o, v, { at, index, rules: XCR, master }), value = snap.verified ? snap.total : null;
+  const snap = XOV.snapshot(o, v, { at, index, rules: RULES[o.ver], master }), value = snap.verified ? snap.total : null;
   db.orders.push({ id: o.id, at, vid: b.vid, ref: b.ref, total: snap.total, status: 'pending', first: src.first || null, last: src.last || null,
-    data: { v: 4, client: o, server: { status: 'pending', at, eid, path: 'c1', snapshot: snap } } });
+    data: { v: 4, client: o, server: { status: 'pending', at, eid, path: o.ver, snapshot: snap } } });
   save(db);
   send(res, 200, { ok: true, id: o.id, ref: b.ref, verify: snap.verified ? 'verified' : 'partial', value, eid });
 }
@@ -101,7 +103,7 @@ function handle(req, res, p, send, isLocalHost) {
     const db = load(); db.events.push({ at: new Date().toISOString(), vid: b.vid, ref: b.ref, ev: b.ev, eid: b.eid || '', url: String(b.url || '').slice(0, 300), first: b.first || null, last: b.last || null, data: b.d || null }); save(db);
     send(res, 200, { ok: true, capi: 'lokal: tidak dikirim' });
   });
-  if (p === '/api/order' && req.method === 'POST') return read(req, 40000, (err, b) => {
+  if (p === '/api/order' && req.method === 'POST') return read(req, 80000, (err, b) => {
     if (err) return send(res, err, { ok: false, error: 'isi' });
     const o = b.order && typeof b.order === 'object' && !Array.isArray(b.order) ? b.order : {};
     if (!REF.test(b.ref || '') || !VID.test(b.vid || '') || !/^XC-[A-Z0-9]{4,16}$/.test(o.id || '')) return send(res, 400, { ok: false, error: 'isi' });

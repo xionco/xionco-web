@@ -166,11 +166,12 @@ http.createServer((req, res) => {
   });
 }).listen(PORT, '127.0.0.1', () => {
   console.log('XIONCO lokal siap:');
-  console.log('  Utama   → http://localhost:' + PORT + '/  (langsung ke versi 5)');
+  console.log('  Utama   → http://localhost:' + PORT + '/  (langsung ke versi 10)');
   console.log('  Versi 1 → http://localhost:' + PORT + '/v1/');
   console.log('  Versi 2 → http://localhost:' + PORT + '/v2/');
   console.log('  Versi 3 → http://localhost:' + PORT + '/v3/');
   console.log('  Versi 4 → http://localhost:' + PORT + '/v4/');
   console.log('  Versi 5 → http://localhost:' + PORT + '/v5/');
+  console.log('  Versi 10 → http://localhost:' + PORT + '/v10/');
   console.log('  Database → data/ (Developer Settings menyimpan langsung ke folder ini)');
 });

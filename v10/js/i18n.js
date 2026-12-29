@@ -80,6 +80,15 @@
     'Konfirmasi via WhatsApp': 'Confirm via WhatsApp', 'Lihat pesanan saya': 'View my orders',
     'Virtual account': 'Virtual account', 'QRIS': 'QRIS', 'Semua e-wallet & m-banking': 'Any e-wallet & mobile banking', 'Kartu kredit / debit': 'Credit / debit card',
     'E-wallet': 'E-wallet', 'Cicilan 0%': '0% instalments', 'Kartu kredit & paylater': 'Credit card & paylater',
+    // Tahap C — konfirmasi server & perubahan harga di checkout
+    'Harga berubah sejak halaman dibuka. Periksa rincian terbaru lalu setujui untuk mengirim pesanan.': 'Prices have changed since this page was opened. Review the latest details and approve them to place your order.',
+    'Total terbaru': 'Updated total', 'Setujui harga baru & kirim pesanan': 'Approve new prices & place order',
+    'Harga belum dapat diverifikasi saat ini. Pesanan belum dikirim — coba lagi sebentar lagi.': 'Prices cannot be verified right now. Your order has not been sent — please try again shortly.',
+    'Produk ini tidak lagi tersedia: {x}. Hapus dari tas lalu muat ulang halaman.': 'These items are no longer available: {x}. Remove them from your bag and reload the page.', 'tidak berlaku': 'not valid',
+    'Pesanan belum dikirim. Muat ulang halaman untuk melihat harga terbaru.': 'Your order has not been sent. Reload the page to see the latest prices.',
+    'Pesanan belum tersimpan. Periksa koneksi lalu coba lagi.': 'Your order has not been saved yet. Check your connection and try again.',
+    'Pesanan tidak dapat diproses. Muat ulang halaman lalu coba lagi.': 'Your order could not be processed. Reload the page and try again.',
+    'Harga berubah': 'Prices changed', 'Lihat harga terbaru': 'See latest prices',
     'Menunggu pembayaran': 'Awaiting payment', 'Dibayar': 'Paid', 'Gagal': 'Failed',
     // custom
     'Ubah ukuran, material, warna, atau detail. Tim kami menghitung penawaran resmi dalam 1 jam kerja.': 'Change the size, material, colour or details. Our team prepares an official quotation within 1 working hour.',

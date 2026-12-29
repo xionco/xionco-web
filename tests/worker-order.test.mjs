@@ -264,7 +264,7 @@ test("pesanan tidak sah → 400/403/413 tanpa menyimpan & tanpa CAPI", async () 
       [payload([o]), 400],
       [{ vid: VID, ref: REF }, 400],
       ["{bukan json", 400],
-      [payload(Object.assign({}, o, { pad: "x".repeat(41000) })), 413],
+      [payload(Object.assign({}, o, { pad: "x".repeat(81000) })), 413],
     ];
     for (const [b, st] of bad)
       assert.equal(
