@@ -4,6 +4,7 @@
 import { createServer } from "node:http";
 import { createReadStream, mkdirSync } from "node:fs";
 import { stat, realpath, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import worker from "./worker/index.js";
@@ -198,6 +199,23 @@ async function lookup(parts, suffix = "") {
   return { file: null, st: null };
 }
 
+/* nginx melayani /shared/ langsung dari disk tanpa Cache-Control, sehingga browser boleh memakai salinan lama berjam-jam
+   dan bercampur dengan app.js baru (29 Des 2026: "XCN.nameLamp is not a function", halaman kosong). Karena itu setiap
+   script/style shared/ di halaman HTML diberi ?v=<hash isi>: isi berubah = alamat baru = pasti diambil ulang. */
+const SHARED_TAG = /\b(src|href)="((?:\.\.\/|\/)?shared\/([\w./-]+\.(?:js|css)))"/g;
+const hash = (buf) => createHash("sha256").update(buf).digest("hex").slice(0, 12);
+async function versionShared(html) {
+  const v = {};
+  for (const [, , , name] of html.matchAll(SHARED_TAG)) {
+    if (name in v || name.includes("..")) continue;
+    const buf = await readFile(path.join(ROOT, "shared", name)).catch(() => null);
+    v[name] = buf && hash(buf);
+  }
+  return html.replace(SHARED_TAG, (tag, attr, url, name) =>
+    v[name] ? `${attr}="${url}?v=${v[name]}"` : tag,
+  );
+}
+
 async function serveFile(req, res, url) {
   if (req.method !== "GET" && req.method !== "HEAD")
     return send(res, 405, "Method Not Allowed");
@@ -242,6 +260,23 @@ async function serveFile(req, res, url) {
   const real = await realpath(file);
   if (!real.startsWith((await realpath(ROOT)) + path.sep))
     return send(res, 404, "Not Found");
+
+  if (/\.html$/i.test(file)) {
+    const html = await versionShared(await readFile(file, "utf8"));
+    const headers = {
+      ...BASE_HEADERS,
+      "content-type": TYPES.html,
+      "cache-control": "public, max-age=0, must-revalidate",
+      etag: `W/"${hash(html)}"`,
+    };
+    if (req.headers["if-none-match"] === headers.etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    headers["content-length"] = Buffer.byteLength(html);
+    res.writeHead(200, headers);
+    return res.end(req.method === "HEAD" ? undefined : html);
+  }
 
   const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const headers = {
