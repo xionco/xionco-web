@@ -1,6 +1,6 @@
 # Plane — Integrasi Master Price HIG → xionco-web
 
-Status per **22 Des 2026**.
+Status per **29 Des 2026**.
 
 ## Cara pakai
 
@@ -84,6 +84,7 @@ Dokumen: docs/master-price/README.md, laporan-akhir.md, phase-6a-webserver.md, p
 Repo: xionco/xionco-web (PR #2, #3 → development), xionco/xionco-webserver (PR #590 → development)
 Depends on: kunci PUBLIC_MASTER_PRICE_KEY_* terpasang di server beta & production
 Batasan: tidak mengubah harga produksi, pricing.json, Customize Studio, atau alur pembayaran; database produksi hanya dibaca
+Keputusan 29 Des 2026: acuan harga website = Master Price (price1) di xionco-webserver apa adanya; markup Offline, Harga Offline, dan MP % di Quotation HIG tidak dipakai, sehingga harga website boleh berbeda dari harga Quotation platform Website
 ```
 
 ---
@@ -255,9 +256,9 @@ Uji alur penuh di workerd + halaman v5 asli dan ukur dampak performa.
 | Field | Isi |
 |---|---|
 | Parent | S1 |
-| Estimate | 8 jam (sisa ±1 jam: verifikasi beta + rilis main) |
+| Estimate | 8 jam (sisa ±1 jam: verifikasi beta + reload production) |
 | Label | backend |
-| Status | 🟡 In Progress — sudah di development/beta, belum ke main/production |
+| Status | 🟡 In Progress — sudah di development dan main (21 Des); server beta & production belum diverifikasi |
 | Assignee | — |
 
 ```md
@@ -274,7 +275,8 @@ Bikin endpoint publik read-only GET /api/public/master-price?ids=… yang mengem
 - [x] ✅ Code review approved (review AI 21 Des, PR #590)
 - [x] ✅ Merge ke branch dev (03d7ebaf, 43a84f20 → development)
 - [ ] 🟡 In Progress — Deploy beta terverifikasi (curl dengan kunci BETA → 200)
-- [ ] ⬜ Todo — Merge ke main + pm2 reload higsystem (production)
+- [x] ✅ Merge ke main (19d1dd69, PR #591)
+- [ ] ⬜ Todo — pm2 reload higsystem (production) + verifikasi endpoint
 ```
 
 ---
