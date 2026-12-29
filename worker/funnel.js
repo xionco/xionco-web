@@ -36,6 +36,7 @@
      ADMIN_KEY         kunci admin untuk /api/ref (secret). Kosong = /api/ref ditutup di situs live. */
 import XOC from '../shared/order-calc.js';        // kalkulator pesanan (sama dengan browser, Tahap A)
 import XCR from '../shared/checkout-rules.js';    // promo, ongkir, pasang
+import XCR10 from '../shared/checkout-rules-v10.js';
 import XOS from '../shared/order-shadow.js';      // shadow calculation (Tahap B)
 import XOV from '../shared/order-verify.js';      // verifikasi payload checkout c1 (Tahap C) — verifier d1 (Tahap D)
 import XPI from '../shared/price-index.js';       // indeks harga ringkas hasil build (Tahap D) + kerangka harga master (Phase 4)
@@ -161,6 +162,7 @@ async function duplicate(env, json, b, o) {
   else if (mine) Object.assign(res, { ref: old.ref, verify: d.server.verify.status, value: d.server.verify.calc ? d.server.verify.calc.total : null, eid: d.server.eid || '' });
   return json(res, 409);
 }
+const RULES = { c1: XCR, c2: XCR10 };   // c1 = checkout v5 · c2 = checkout v10 (validate() sudah menolak ver lain)
 async function orderC1(req, env, url, ctx, json, b, o) {
   const bad = XOV.validate(o);
   if (bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: bad.slice(0, 20) }, 400);
@@ -182,14 +184,14 @@ async function orderC1(req, env, url, ctx, json, b, o) {
       index = c.index.master(mp.prices); master = { at: mp.at, prices: mp.prices };
     }
   }
-  const v = XOV.check(o, { index, rules: XCR });
+  const v = XOV.check(o, { index, rules: RULES[o.ver] });
   if (v.bad.length) return json({ ok: false, error: 'payload', id: o.id, detail: v.bad.slice(0, 20) }, 400);
   if (v.unavailable.length) return json({ ok: false, error: 'item_unavailable', id: o.id, items: v.unavailable.slice(0, 50) }, 409);
   if (!v.ok) return json({ ok: false, error: 'price_changed', id: o.id, next: v.next, changes: v.changes,
     items: v.items.map((x) => ({ i: x.i, status: x.status, reason: x.reason || null, unit: x.unit, expect: x.expect })) }, 409);
   const at = new Date().toISOString(), eid = b.eid && EID.test(b.eid) ? b.eid : '', src = o.src && typeof o.src === 'object' ? o.src : {};
-  const snap = XOV.snapshot(o, v, { at, index, rules: XCR, master }), value = snap.verified ? snap.total : null;
-  const server = { status: 'pending', at, eid, path: 'c1', snapshot: snap };
+  const snap = XOV.snapshot(o, v, { at, index, rules: RULES[o.ver], master }), value = snap.verified ? snap.total : null;
+  const server = { status: 'pending', at, eid, path: o.ver, snapshot: snap };
   const row = await env.DB.prepare('INSERT INTO funnel_order (id, vid, ref, total, status, first, last, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT(id) DO NOTHING RETURNING id')
     .bind(o.id, b.vid, b.ref, snap.total, server.status, touch(src.first), touch(src.last), JSON.stringify({ v: 4, client: o, server })).first();
   if (!row) return duplicate(env, json, b, o);
@@ -222,7 +224,7 @@ export async function funnel(req, env, url, ctx, json, setup) {
     return json({ ok: true });
   }
   if (p === '/api/order' && req.method === 'POST') {
-    const b = await body(req, 40000), o = b.order && typeof b.order === 'object' && !Array.isArray(b.order) ? b.order : {};
+    const b = await body(req, 80000), o = b.order && typeof b.order === 'object' && !Array.isArray(b.order) ? b.order : {};
     if (!REF.test(b.ref || '') || !VID.test(b.vid || '') || !/^XC-[A-Z0-9]{4,16}$/.test(o.id || '')) return json({ ok: false, error: 'isi' }, 400);
     if (o.ver !== undefined) return orderC1(req, env, url, ctx, json, b, o);   // browser baru (Tahap C)
     const total = Math.round(+o.total || 0), src = o.src && typeof o.src === 'object' ? o.src : {};

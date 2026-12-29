@@ -83,17 +83,7 @@
   /* C113 (pemilik): (1) nama lampu lengkap "AETHER CLOUD - Q1" (dulu nama seri & kode terpisah: AETHER CLOUD / Q1);
      baris kedua jadi jenis lampu. Pasangan dinding / plafon / lantai dikunci dulu (p.mount) karena world.js membacanya dari teks
      nama + jenis. (2) kain Mid Grey dibuat lebih gelap (×0,8) — data impor xionco.shop tidak diubah, dinormalkan saat dimuat. */
-  function isLamp(p) { return p && (p.cat === 'lighting' || (p.kats || []).indexOf('Lightings') >= 0); }
-  function lampMountOf(p) {
-    var t = [p.name, p.type, p.shopName].join(' ').toLowerCase();
-    if (p.mount) return p.mount;
-    if (/\bsky\b|pendant|ceiling|chandelier|gantung|plafon/.test(t)) return 'ceiling';
-    if (/\bcloud\b|wall light|dinding/.test(t)) return 'wall';
-    if (/\bhill\b|table lamp|lampu meja/.test(t)) return 'table';
-    if (/\bterra\b|floor|standing|lantai/.test(t)) return 'floor';
-    return 'auto';
-  }
-  var LAMP_T = { ceiling: 'Pendant light', wall: 'Wall light', floor: 'Floor lamp', table: 'Table lamp', auto: 'Light' };
+  var isLamp = XCN.isLamp, lampMountOf = XCN.lampMountOf;
   function darker(hx, k) { var n = parseInt(String(hx).slice(1), 16); if (!(n >= 0) || String(hx).length !== 7) return hx; var c = [n >> 16 & 255, n >> 8 & 255, n & 255]; if ((c[0] + c[1] + c[2]) / 765 < .55) return hx; return '#' + c.map(function (v) { return ('0' + Math.round(v * k).toString(16)).slice(-2); }).join(''); }
   /* C114 (pemilik): GEOM → Frame × Top table, POEL + POEL tanpa headboard → satu produk (Model × Ukuran).
      Dipindah ke shared/catalog-norm.js (window.XCN) agar server menghitung harga dari katalog yang sama persis. */
@@ -106,21 +96,7 @@
       if (p.id === 'geom' && !p._geom) geomVariants(p);
       if (p.id === 'ramen-bowl-each') { p.vmodels = p.vmodels || {}; p.vmodels.Wave = 'assets/items/ramen-bowl-each/model-wave.glb'; }   // C114: motif ombak
       if (p.id === 'kyoukai') { p.vmodels = p.vmodels || {}; p.vmodels['End Panel SK240'] = 'assets/items/kyoukai/model-end-panel-sk240.glb'; p.morphSlow = 1.6; }   // C114: bilah penutup pola
-      if (!isLamp(p)) return;
-      var m = String(p.type || '').match(/^(?:(Sky|Cloud|Terra)\s+)?([A-Za-z]{1,3}\s?\d+[A-Za-z0-9]*)(?:\s*·\s*(.+))?$/);
-      if (!m) {   // kode sudah di nama (AETHER SKY V1, VOID SKY VX1) → tanda pisah; jenis 'Lightings' → jenis lampu
-        var mm = String(p.name || '').match(/^(.*?)\s+([A-Z]{1,3}\d+[A-Z0-9]*)$/);
-        if (!mm) return;
-        if (!p.mount) p.mount = lampMountOf(p);
-        p.name = mm[1] + ' - ' + mm[2]; if (/^lightings?$/i.test(p.type || '')) p.type = LAMP_T[p.mount] || 'Light';
-        return;
-      }
-      if (!p.mount) p.mount = lampMountOf(p);
-      var base = String(p.name || ''), ser = m[1] ? m[1].toUpperCase() : '';
-      if (ser && /\bSERIES\b/.test(base)) base = base.replace(/\bSERIES\b/, ser);
-      else if (ser && base.indexOf(ser) < 0) base += ' ' + ser;
-      p.name = base + ' - ' + m[2].toUpperCase();
-      p.type = m[3] || LAMP_T[p.mount] || 'Light';
+      XCN.nameLamp(p);   // nama lampu lengkap — shared/catalog-norm.js (sama dengan indeks harga server)
     });
     return list;
   }
@@ -2985,6 +2961,8 @@
       r = r || {};
       if (r.ok || (r.error === 'duplikat' && r.mine)) { coSaved(s, r); return; }
       coState.busy = false;
+      // harga di perangkat ini terbukti lama → buang salinannya supaya muat ulang mengambil harga terbaru
+      if (r.error === 'price_changed') { try { localStorage.removeItem(window.XMP.KEY); } catch (e) {} }
       if (r.error === 'price_changed' && r.next) {
         coState.chg = { s: s, r: r, fp: coFp() }; renderCo(true);
         var ch = $('#coChange'); if (ch) ch.scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' });

@@ -19,7 +19,7 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 /* Hanya satu versi yang aktif: isinya tampil di "/", versi lain ditutup. */
-const ACTIVE = process.env.ACTIVE_VERSION || "v5";
+const ACTIVE = process.env.ACTIVE_VERSION || "v10";
 const CLOSED = /^(v\d+(-b)?|checkpoints|dist)$/i;
 
 mkdirSync(DATA_DIR, { recursive: true });

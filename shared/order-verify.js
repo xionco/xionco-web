@@ -19,7 +19,7 @@
    Bukan enforcement (pesanan partial tetap diterima & ditandai) — enforcement menunggu persetujuan pemilik.
 
    API: window.XOV (di Node: module.exports)
-     VER 'd1' (verifier) · PAYLOAD 'c1' (format payload browser)
+     VER 'd2' (verifier) · PAYLOADS: 'c1' (checkout v5, rules = XCR) · 'c2' (checkout v10, rules = XCR10)
      kindOf(item)                         → 'quote' | 'cubix' | 'custom' | 'kit' | 'product'
      validate(order)                      → [] | daftar kesalahan payload (400)
      check(order, { index, rules })       → { ok, status, items[], next{}, changes[], calc|null, unverified[], unavailable[], bad[] }
@@ -35,7 +35,8 @@
   else root.XOV = api;
 })(typeof self !== 'undefined' ? self : this, function (XOC) {
   'use strict';
-  var VER = 'd2', PAYLOAD = 'c1', MAX_ITEMS = 200, MAX_QTY = 999;
+  var VER = 'd2', PAYLOAD = 'c1', PAYLOADS = { c1: 1, c2: 1 },   // c1 = checkout v5, c2 = checkout v10 (ongkir per kelas & rakit divan)
+    MAX_ITEMS = 200, MAX_QTY = 999;
   var TYPES = { product: 1, kit: 1, cubix: 1, quote: 1, custom: 1 };
   var PC = ['w', 'd', 'w0', 'd0', 'metal', 'metal0'];
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -61,7 +62,7 @@
   function validate(o) {
     var err = [];
     if (!isObj(o)) return ['order'];
-    if (o.ver !== PAYLOAD) err.push('ver');
+    if (!own(PAYLOADS, o.ver)) err.push('ver');
     var items = o.items, ex = o.expect;
     if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS) return err.concat('items');
     if (!isObj(ex)) return err.concat('expect');
@@ -146,6 +147,11 @@
     r.status = 'verified'; r.unit = c.price; return r;
   }
 
+  /* baris untuk aturan ongkir v10 — sama dengan shipLine() di v10/js/app.js; jenis item menurut server */
+  function shipLine(it, x) {
+    var made = x.kind !== 'product' && x.kind !== 'kit';
+    return { id: String(it.id), q: x.qty, custom: made, sofa: made && x.kind !== 'quote' && isObj(it.custom) && it.custom.sub === 'sofa' };
+  }
   function check(o, opt) {
     var ix = opt.index, rules = opt.rules, ex = o.expect;
     var items = o.items.map(function (it, i) { return item(it, i, ix); });
@@ -159,10 +165,15 @@
     var code = typeof o.promo === 'string' ? o.promo : '';
     var pm = code ? rules.promo(code, base) : null, disc = pm && pm.ok ? pm.disc : 0;
     var zone = isObj(o.address) && typeof o.address.zone === 'string' ? o.address.zone : '';
-    var z = (rules.zones || []).filter(function (x) { return x.id === zone; })[0] || null, ship = z ? z.cost : null;
-    var inst = ex.install > 0 ? rules.install.cost : 0;   // pembeli memilih pasang = expect.install > 0; biayanya dari server
+    var z = (rules.zones || []).filter(function (x) { return x.id === zone; })[0] || null, ship = z ? z.cost : null, sh = null, rk = null;
+    if (rules.ship) {   // v10: ongkir dari kelas barang × zona kota, rakit per divan
+      var ls = items.map(function (x) { return shipLine(o.items[x.i], x); }), ad = isObj(o.address) ? o.address : null;
+      sh = rules.ship(ls, ad); ship = sh.cost; rk = rules.rakit(ls, ad);
+    }
+    var inst = ex.install > 0 ? (rules.rakit ? (rk ? rk.cost : 0) : rules.install.cost) : 0;   // pembeli memilih pasang = expect.install > 0; biayanya dari server
     var next = { items: items.map(function (x) { return x.unit; }), subtotal: sub, discount: disc, shipping: ship, install: inst, total: sub - disc + (ship || 0) + inst,
       promo: code ? { code: code, ok: !!(pm && pm.ok) } : null, zone: z ? z.id : null, base: base };
+    if (sh) { next.shipWhy = sh.why || null; next.zona = sh.zona || null; }
     var changes = [];
     items.forEach(function (x) { if ((x.status === 'verified' || x.derived) && x.unit !== x.expect) changes.push({ field: 'item', i: x.i, from: x.expect, to: x.unit }); });
     ['subtotal', 'discount', 'shipping', 'install', 'total'].forEach(function (k) { if (ex[k] !== next[k]) changes.push({ field: k, from: ex[k], to: next[k] }); });
@@ -177,7 +188,7 @@
   var hashed = [];
   function rulesHash(rules) {
     for (var j = 0; j < hashed.length; j++) if (hashed[j][0] === rules) return hashed[j][1];
-    var s = JSON.stringify({ promos: rules.promos, zones: rules.zones, install: rules.install }), h = 0x811c9dc5;
+    var s = JSON.stringify({ promos: rules.promos, zones: rules.zones, install: rules.install, ongkir: rules.ongkir }), h = 0x811c9dc5;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     var out = 'fnv1a:' + ('0000000' + h.toString(16)).slice(-8);
     hashed.push([rules, out]);
@@ -201,12 +212,12 @@
         return e;
       }),
       promo: n.promo ? { code: n.promo.code, ok: n.promo.ok, base: n.base, disc: n.discount, rule: rule ? { code: rule.code, pct: rule.pct || null, max: rule.max || null, off: rule.off || null, min: rule.min || null } : null } : null,
-      shipping: { zone: n.zone, cost: n.shipping },
+      shipping: rules.ship ? { zone: n.zone, cost: n.shipping, zona: n.zona, why: n.shipWhy } : { zone: n.zone, cost: n.shipping },
       install: { on: n.install > 0, cost: n.install },
       subtotal: n.subtotal, discount: n.discount, total: n.total,
       verified: r.status === 'verified',
       accepted: isObj(o.accepted) && money(o.accepted.from) ? { from: o.accepted.from } : null
     };
   }
-  return { VER: VER, PAYLOAD: PAYLOAD, kindOf: kindOf, pidsOf: pidsOf, validate: validate, check: check, snapshot: snapshot, rulesHash: rulesHash };
+  return { VER: VER, PAYLOAD: PAYLOAD, PAYLOADS: PAYLOADS, kindOf: kindOf, pidsOf: pidsOf, validate: validate, check: check, snapshot: snapshot, rulesHash: rulesHash };
 });

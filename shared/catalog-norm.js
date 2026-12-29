@@ -4,8 +4,9 @@
      poelMerge(list)    POEL + POEL tanpa headboard → satu produk: Model (Headboard / No headboard) × Ukuran
      geomVariants(p)    GEOM → Frame × Top table (semua kombinasi = harga dasar)
      MERGED             produk lama yang dilebur → { to, v } (tautan lama #/p/<id>)
+     displayName(p)     nama yang tampil (lampu: seri + kode) — dipakai indeks harga & app.js (nameLamp)
      normalize(list)    poelMerge + geomVariants — urutan & hasil sama dengan normCatalog() di app.js
-   Normalisasi tampilan saja (warna Mid Grey, nama lampu, model 3D tambahan) TETAP di app.js.
+   Normalisasi tampilan saja (warna Mid Grey, model 3D tambahan) TETAP di app.js.
    Perilaku dikunci parity test (tests/catalog-norm.test.js) terhadap salinan kode lama di tests/fixtures/legacy-pricing.js.
    API: window.XCN (di Node: module.exports)
    ========================================================================== */
@@ -44,11 +45,43 @@
     a.vmodels = vm; a.variant = 0; a.vTitle = 'Model'; a.sTitle = 'Ukuran'; a.type = 'Platform bed · divan'; a._merged = 1;
     return list.filter(function (p) { return p !== b; });
   }
+  /* Nama lampu lengkap (C113) — "AETHER CLOUD" + "Q1" → "AETHER CLOUD - Q1". Dipindah dari app.js: nama item pesanan dicocokkan server
+     dengan nama di indeks harga, jadi browser & indeks wajib memakai aturan nama yang sama. nameLamp(p) mengubah p di tempat. */
+  function isLamp(p) { return p && (p.cat === 'lighting' || (p.kats || []).indexOf('Lightings') >= 0); }
+  function lampMountOf(p) {
+    var t = [p.name, p.type, p.shopName].join(' ').toLowerCase();
+    if (p.mount) return p.mount;
+    if (/\bsky\b|pendant|ceiling|chandelier|gantung|plafon/.test(t)) return 'ceiling';
+    if (/\bcloud\b|wall light|dinding/.test(t)) return 'wall';
+    if (/\bhill\b|table lamp|lampu meja/.test(t)) return 'table';
+    if (/\bterra\b|floor|standing|lantai/.test(t)) return 'floor';
+    return 'auto';
+  }
+  var LAMP_T = { ceiling: 'Pendant light', wall: 'Wall light', floor: 'Floor lamp', table: 'Table lamp', auto: 'Light' };
+  function nameLamp(p) {
+    if (!isLamp(p)) return;
+    var m = String(p.type || '').match(/^(?:(Sky|Cloud|Terra)\s+)?([A-Za-z]{1,3}\s?\d+[A-Za-z0-9]*)(?:\s*·\s*(.+))?$/);
+    if (!m) {   // kode sudah di nama (AETHER SKY V1, VOID SKY VX1) → tanda pisah; jenis 'Lightings' → jenis lampu
+      var mm = String(p.name || '').match(/^(.*?)\s+([A-Z]{1,3}\d+[A-Z0-9]*)$/);
+      if (!mm) return;
+      if (!p.mount) p.mount = lampMountOf(p);
+      p.name = mm[1] + ' - ' + mm[2]; if (/^lightings?$/i.test(p.type || '')) p.type = LAMP_T[p.mount] || 'Light';
+      return;
+    }
+    if (!p.mount) p.mount = lampMountOf(p);
+    var base = String(p.name || ''), ser = m[1] ? m[1].toUpperCase() : '';
+    if (ser && /\bSERIES\b/.test(base)) base = base.replace(/\bSERIES\b/, ser);
+    else if (ser && base.indexOf(ser) < 0) base += ' ' + ser;
+    p.name = base + ' - ' + m[2].toUpperCase();
+    p.type = m[3] || LAMP_T[p.mount] || 'Light';
+  }
+  // nama yang tampil di situs (tanpa mengubah p)
+  function displayName(p) { var q = Object.assign({}, p); nameLamp(q); return q.name; }
   // sama dengan normCatalog(): poelMerge dulu, lalu GEOM sekali per produk (p._geom)
   function normalize(list) {
     list = poelMerge(list);
     list.forEach(function (p) { if (p && p.id === 'geom' && !p._geom) geomVariants(p); });
     return list;
   }
-  return { MERGED: MERGED, poelMerge: poelMerge, geomVariants: geomVariants, normalize: normalize };
+  return { MERGED: MERGED, poelMerge: poelMerge, geomVariants: geomVariants, normalize: normalize, isLamp: isLamp, lampMountOf: lampMountOf, LAMP_T: LAMP_T, nameLamp: nameLamp, displayName: displayName };
 });

@@ -51,7 +51,7 @@
   /* entri indeks satu produk katalog yang sudah disiapkan (XOC.prepare) — dipakai build() DAN view harga master (open().master),
      jadi tidak ada rumus kedua: { n, p? } | { n, v } (kit: kitEntry) */
   function entryOf(p) {
-    var e = { n: p.name }, vs = p.variants || [];
+    var e = { n: XCN.displayName(p) }, vs = p.variants || [];
     if (!vs.length) { var c0 = XOC.cur(p, { v: -1, s: -1 }); if (price(c0.price)) e.p = [c0.price, '']; return e; }
     e.v = {};
     vs.forEach(function (v) {
@@ -78,7 +78,7 @@
       var k = { rail: rail, eu: eu, usb: usb }, kc = XOC.kitCur(p, k);
       if (price(kc.price)) c[rail + ':' + eu + ':' + usb] = [kc.price, kitLabel(V, k)];
     } });
-    return { id: p.id, n: p.name, c: c };
+    return { id: p.id, n: XCN.displayName(p), c: c };
   }
   function cbxPids() { return Object.keys(XOC.CBX_MOD).map(function (k) { return XOC.CBX_MOD[k].pid; }).concat(XOC.CBX_PACK.map(function (pk) { return pk.pid; })); }
 

@@ -4,10 +4,12 @@
 const H = require('./app-pricing-harness.js');
 const legacy = require('../fixtures/legacy-pricing.js');
 const XOC = require('../../shared/order-calc.js');
+const XCN = require('../../shared/catalog-norm.js');
 
 const DOC = require('../../data/products.json');
 const XC = H.customSpec(require('../../data/pricing.json'));
 const CAT = XOC.prepare(DOC);
+CAT.list.forEach(XCN.nameLamp);   // nama lampu seperti di halaman (normCatalog di app.js)
 const APP = H.app(CAT.byId, { XPAY: legacy().XPAY, XC });
 // Tahap D — indeks harga dari katalog yang sama (cara build: tools/build-price-index.js)
 const XPI = require('../../shared/price-index.js');
