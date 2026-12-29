@@ -112,7 +112,7 @@ test('katalog nyata + price1 17 Des: Final = harga sekarang untuk SEMUA simpul (
   });
 });
 
-test('4 mapping yang disetujui: ID benar, kunci dilepas, harga = price1 padanan', () => {
+test('mapping yang disetujui: ID benar, kunci dilepas, harga = price1 padanan', () => {
   const db = DBI(), get = (id) => db.find((p) => p.id === id);
   for (const [id, no] of [['nora', 90], ['cruiseo-dining-table', 841], ['void-sky-vx1', 847]]) {
     const p = get(id);
@@ -124,11 +124,11 @@ test('4 mapping yang disetujui: ID benar, kunci dilepas, harga = price1 padanan'
   const poel = get('poel-modular-cabinet'), drawer = poel.variants.find((v) => v.key === 'Drawer');
   assert.equal(drawer.higprodukID, 740);
   assert.equal(drawer.price, M[740]);
-  // mapping salah yang harganya berbeda TIDAK dikoreksi otomatis — tetap terkunci invalid_mapping
+  // disetujui 29 Des 2026: Coffee Table Gelap memakai ID 39 (bukan 41 = Meja Sudut)
   const gelap = get('cubixct').variants.find((v) => v.key === 'Gelap' || v.label === 'Gelap');
-  assert.equal(gelap.higprodukID, 41);
-  assert.equal(gelap.priceLock, true);
-  assert.equal(gelap.priceLockReason, 'invalid_mapping');
+  assert.equal(gelap.higprodukID, 39);
+  assert.equal(gelap.priceLock, undefined);
+  assert.equal(gelap.price, M[39]);
 });
 
 test('ID baru ikut perubahan price1 (sinkron), varian lain POEL tidak terpengaruh', () => {
@@ -141,12 +141,12 @@ test('ID baru ikut perubahan price1 (sinkron), varian lain POEL tidak terpengaru
 });
 
 test('ID_FIXES hanya mengganti ID salah yang tercatat; sumber yang sudah diperbaiki dipakai apa adanya', () => {
-  assert.equal(ID_FIXES.length, 4);
+  assert.equal(ID_FIXES.length, 5);
   assert.equal(fixId('nora', '', 88), 90);
   assert.equal(fixId('nora', '', 90), 90, 'sumber sudah benar');
   assert.equal(fixId('nora', '', 89), 89, 'ID lain tidak disentuh');
   assert.equal(fixId('nora', 'X', 88), 88, 'simpul lain tidak disentuh');
-  assert.equal(fixId('cubixct', 'Gelap', 41), 41, 'harga berbeda → tidak dikoreksi otomatis');
+  assert.equal(fixId('cubixct', 'Gelap', 41), 39);
   assert.equal(fixId('poel-modular-cabinet', 'Drawer', 737), 740);
   assert.equal(fixId('poel-modular-wardrobe', 'Drawer', 737), 737, 'Wardrobe memakai 737 dengan benar');
   ID_FIXES.forEach((f) => { assert.ok(M[f.to] > 0, f.product); assert.ok(f.evidence, f.product); });
@@ -161,4 +161,21 @@ test('ID_FIXES hanya mengganti ID salah yang tercatat; sumber yang sudah diperba
   assert.deepEqual(items[1].variants.map((v) => v.higprodukID), [740, 739]);
   const again = clone(items); annotate(again, shopIndex(rows));
   assert.deepEqual(again, items, 'idempoten');
+});
+
+test('HIG = sumber harga (pemilik, 29 Des 2026): semua harga produk aktif mengikuti price1, tidak ada yang terkunci atau statis', () => {
+  let n = 0;
+  DBI().filter((p) => p.status === 'aktif').forEach((p) => {
+    const base = XPC.productIsBase(p);
+    nodesOf(p).forEach((o) => {
+      const r = XPC.ruleOf(p, o), at = p.id + ' › ' + (o.label || '');
+      if (o === p && p.variants.length && !base) return;   // kartu: ikut varian bawaan
+      if (r === 'none') return;                            // melalui penawaran
+      assert.ok(['base', 'addon', 'derived'].includes(r), at + ': ' + r);
+      if (r !== 'derived') assert.equal(o.price, M[o.higprodukID] + XPC.addOf(o).sum, at);
+      if (o.was) assert.ok(o.was > o.price, at + ': harga coret harus di atas harga jual');
+      n++;
+    });
+  });
+  assert.ok(n > 1500, String(n));
 });

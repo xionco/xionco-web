@@ -200,7 +200,7 @@ test('payload tidak lengkap → daftar kesalahan (400)', () => {
 });
 
 test('harga tidak berubah → ok; harga katalog publish naik/turun → perubahan item & total, rincian terbaru bisa disetujui', () => {
-  const o = F.orderC1([{ id: 'kyrios', v: 6, s: -1, q: 2 }, { id: 'cameo', v: 0, s: -1, q: 1 }], { zone: 'jatim', install: true, promo: 'XIONCO10' });
+  const o = F.orderC1([{ id: 'kyrios', v: 6, s: -1, q: 3 }, { id: 'cameo', v: 0, s: -1, q: 1 }], { zone: 'jatim', install: true, promo: 'XIONCO10' });
   assert.equal(check(o).ok, true);
   const up = idxWith((items) => { items.find((p) => p.id === 'kyrios').variants.find((v) => v.key === 'Faux-BLACK').price += 100000; });
   const r = check(o, up);

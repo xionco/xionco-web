@@ -85,6 +85,7 @@ Repo: xionco/xionco-web (PR #2, #3 → development), xionco/xionco-webserver (PR
 Depends on: kunci PUBLIC_MASTER_PRICE_KEY_* terpasang di server beta & production
 Batasan: tidak mengubah harga produksi, pricing.json, Customize Studio, atau alur pembayaran; database produksi hanya dibaca
 Keputusan 29 Des 2026: acuan harga website = Master Price (price1) di xionco-webserver apa adanya; markup Offline, Harga Offline, dan MP % di Quotation HIG tidak dipakai, sehingga harga website boleh berbeda dari harga Quotation platform Website
+Keputusan 29 Des 2026: HIG adalah sumber harga yang benar; semua harga produk aktif yang sebelumnya terkunci (45 produk) dihubungkan ke price1
 ```
 
 ---

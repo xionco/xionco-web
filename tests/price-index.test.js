@@ -22,9 +22,9 @@ test('data/price-index.json yang dipublish cocok dengan data/products.json (sha2
   assert.equal(ix.src.sha256, crypto.createHash('sha256').update(F.DOC_BUF).digest('hex'));
   assert.deepEqual(XPI.check(ix), []);
   const size = fs.statSync(FILE).size;
-  // Phase 4: + kerangka harga master (±95 KB) untuk produk yang memakai price1 — CPU diukur tools/bench-order-cpu.js
-  assert.ok(size < 256 * 1024, 'indeks ringkas: ' + size + ' byte');
-  assert.ok(size < F.DOC_BUF.length / 5, 'jauh lebih kecil dari katalog penuh');
+  // Phase 4: + kerangka harga master (±190 KB sejak semua harga mengikuti HIG, 29 Des 2026) untuk produk yang memakai price1 — CPU diukur tools/bench-order-cpu.js
+  assert.ok(size < 340 * 1024, 'indeks ringkas: ' + size + ' byte');
+  assert.ok(size < F.DOC_BUF.length / 3, 'jauh lebih kecil dari katalog penuh');
 });
 
 test('paritas: setiap produk × varian × sub — harga, nama & label sama dengan kalkulator penuh; kunci tanpa sub/varian ditolak sama seperti findSel', () => {

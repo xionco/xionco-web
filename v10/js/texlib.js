@@ -16,7 +16,7 @@
   var ROOT = (function () {
     try {
       var s = document.currentScript && document.currentScript.src;
-      if (s && /\/js\/texlib\.js/.test(s)) return s.replace(/(v\d+|checkpoints\/[^\/]+)\/js\/texlib\.js.*$/, '');
+      if (s && /\/js\/texlib\.js/.test(s)) return s.replace(/((v\d+|checkpoints\/[^\/]+)\/)?js\/texlib\.js.*$/, '');
     } catch (e) {}
     return '../';
   })();

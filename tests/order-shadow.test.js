@@ -45,7 +45,7 @@ test('kit VAZRA dari label (semua rel × soket 0–10) → match', () => {
 test('CUBIX & Sesuaikan ukuran tanpa ganti logam → match (ukuran ditandai client-dims); ganti logam → partial (metal)', () => {
   const cbx = { id: 'cbx-uji', type: 'cubix', title: 'CUBIX', sub: '4 modul', cfg: { mods: [{ k: 'ac' }, { k: 'al' }, { k: 'ac' }, { k: 'ot' }] }, q: 1 };
   const r1 = run(F.orderOf([cbx], { zone: 'jabodetabek' }));
-  assert.equal(r1.status, 'match'); assert.equal(r1.items[0].server, 4084500);
+  assert.equal(r1.status, 'match'); assert.equal(r1.items[0].server, 4697175);
   const pc = { id: 'kyrios', v: 6, s: -1, q: 1, pc: { w: 210.6, d: 85, w0: 195, d0: 85, metal: 'brass', metal0: 'brass' } };
   const r2 = run(F.orderOf([pc], { zone: 'jabodetabek' }));
   assert.equal(r2.status, 'match'); assert.equal(r2.items[0].trust, 'client-dims');

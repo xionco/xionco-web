@@ -466,7 +466,7 @@
      CC0 Poly Haven throw_pillows_01 (mesh "pillow02"): dinormalisasi ke kubus satuan, lalu diskalakan (S × Hs × Tk).
      Sebelum termuat: bantal prosedural (dua muka menggembung, tepi "telinga"). */
   var PIL = { state: 0, geo: null, back: null, cbs: [] };
-  var PIL_URL = (function () { try { var s = document.currentScript && document.currentScript.src; if (s) return s.replace(/v\d+\/js\/parts\.js.*$/, 'assets/library/polyhaven/throw_pillows_01/'); } catch (e) {} return '../assets/library/polyhaven/throw_pillows_01/'; })();
+  var PIL_URL = (function () { try { var s = document.currentScript && document.currentScript.src; if (s) return s.replace(/(v\d+\/)?js\/parts\.js.*$/, 'assets/library/polyhaven/throw_pillows_01/'); } catch (e) {} return '../assets/library/polyhaven/throw_pillows_01/'; })();
   function loadPillow() {
     if (PIL.state) return PIL.p;
     PIL.state = 1;

@@ -138,7 +138,7 @@ for (const [name, get] of [['data/products.json', DBI], ['v5/js/catalog.js', CJS
         assert.equal(n.price, base.price + add, 'turunan = dasar baru + tambahan'); seen.derived++;
       }
     });
-    assert.ok(seen.locked > 150 && seen.free > 300 && seen.option === 42, JSON.stringify(seen));
+    assert.ok(seen.free > 500 && seen.option === 42, JSON.stringify(seen));
   });
 }
 

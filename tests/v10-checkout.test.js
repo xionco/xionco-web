@@ -104,3 +104,13 @@ test('v10/index.html memuat skrip harga bersama dalam urutan yang benar; checkou
   assert.match(app, /var ORDER_VER = 'c2';/);
   assert.equal(app.match(/^ {2}(cleanBag|renderBag)\(\);/gm).length, 1, 'tas digambar pertama kali hanya di akhir berkas');
 });
+
+test('alamat aset v10 benar saat situs dibuka di "/" (deploy) maupun "/v10/" (lokal, Cloudflare)', () => {
+  for (const [f, tail] of [['texlib', ''], ['parts', 'assets/library/polyhaven/throw_pillows_01/']]) {
+    const m = read(`v10/js/${f}.js`).match(/s\.replace\((\/.*\.js\.\*\$\/), '([^']*)'\)/);
+    assert.ok(m, f);
+    const re = new Function('return ' + m[1])();
+    for (const base of ['', 'v10/']) assert.equal(`https://situs.test/${base}js/${f}.js?v=1`.replace(re, m[2]), 'https://situs.test/' + tail, f + ' ' + base);
+  }
+  assert.equal('https://situs.test/checkpoints/a1/js/texlib.js'.replace(new Function('return ' + read('v10/js/texlib.js').match(/s\.replace\((\/.*\.js\.\*\$\/)/)[1])(), ''), 'https://situs.test/');
+});
