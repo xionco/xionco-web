@@ -22,6 +22,8 @@ const H = require('./helpers/app-pricing-harness.js');
 const legacy = require('./fixtures/legacy-pricing.js');
 const F = require('./helpers/order-fixtures.js');
 const XOC = require('../shared/order-calc.js');
+const LK = F.lockedCatalog();   // katalog nyata + beberapa harga dikunci (menguji priceLock)
+process.env.XIONCO_PRICE_INDEX = path.join(TMP, 'price-index.json'); fs.writeFileSync(process.env.XIONCO_PRICE_INDEX, JSON.stringify(Object.assign({}, LK.index, { src: require('../data/price-index.json').src })));   // src = katalog repo (pemeriksaan index_stale)
 const SNAP = require('../docs/master-price/data/master-price1-2026-12-17.json');
 
 const up = { prices: Object.assign({}, SNAP.price1), down: false, calls: 0 };
@@ -47,7 +49,7 @@ function call(p, body) {
 const db = () => JSON.parse(fs.readFileSync(FILE, 'utf8'));
 const ENT = [{ id: 'kyrios', v: 0, s: -1, q: 1 }, { id: 'nora', v: -1, s: -1, q: 2 }];
 function browserOrder(prices, ent = ENT) {   // app.js asli di atas katalog dengan price1 diterapkan (shared/db.js)
-  const APP = H.app(XOC.prepare(F.DOC, { prices }).byId, { XPAY: legacy().XPAY, XC: F.XC });
+  const APP = H.app(XOC.prepare(LK.doc, { prices }).byId, { XPAY: legacy().XPAY, XC: F.XC });
   const k = APP.calc(JSON.parse(JSON.stringify(ent)), { zone: 'jatim' });
   const o = { id: APP.orderId(), ver: APP.ORDER_VER, created: 1, account: null,
     items: k.lines.map((l) => ({ id: l.p.id, name: l.p.name, variant: l.c.label, qty: l.q, price: l.c.price, sel: APP.lineSel(l) })),
@@ -59,7 +61,7 @@ function browserOrder(prices, ent = ENT) {   // app.js asli di atas katalog deng
 }
 const payload = (o) => ({ order: o, vid: 'VABCDEFGH12', ref: 'W-ABC123', eid: 'lea-1' });
 const browserLoad = async () => {   // permintaan katalog browser lewat /api/master-price lokal (potongan 100 ID)
-  const all = require('../data/price-index.json').m.all;
+  const all = LK.index.m.all;
   for (let i = 0; i < all.length; i += 100) {
     const url = new URL('http://localhost/api/master-price?ids=' + all.slice(i, i + 100).join(','));
     const r = await local.handle(new Request(url), url); assert.equal(r.status, 200);

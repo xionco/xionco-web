@@ -25,6 +25,8 @@ const WRONG_ID = {
   'cruiseo-dining-table|': { id: 4, note: 'ID 4 = "AETHER - CLOUD K100" (lampu), bukan meja makan CRUISEO; padanan #841 "CRUISEO"' },
   'cubixct|Gelap': { id: 41, note: 'ID 41 = "CUBIX Meja Sudut - Gelap"; Coffee Table Gelap = ID 39 (Rp1.288.000)' },
   'nora|': { id: 88, note: 'ID 88 = "NORA - Dining Table", sedangkan produk situs = NORA Dining chair; padanan #90' },
+  'side-table-new|Solid Wood': { id: 4, note: 'ID 4 = "AETHER - CLOUD K100" (lampu), bukan side table' },
+  'side-table-new|Hpl': { id: 4, note: 'ID 4 = "AETHER - CLOUD K100" (lampu), bukan side table' },
   'void-sky-vx1|': { id: 678, note: 'ID 678 = "VOID - Cloud G1", bukan VOID SKY VX1; padanan #847 "SKY VX1"' },
 };
 /* Nama master yang menunjuk varian ukuran lain dari seri yang sama — mungkin benar, mungkin salah ukuran. */
@@ -219,4 +221,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { classify, extraDigit, nodesOf };
+module.exports = { classify, extraDigit, nodesOf, WRONG_ID };

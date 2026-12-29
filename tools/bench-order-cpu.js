@@ -37,7 +37,10 @@ async function child() {
     const { d1 } = await import('../tests/helpers/worker-env.mjs');
     const F = require('../tests/helpers/order-fixtures.js');
     const m0 = performance.now(); const worker = (await import('../worker/index.js')).default; out.moduleLoad = { cpu: performance.now() - m0 };   // startup (batas terpisah 1 s di Cloudflare)
-    const env = { DB: d1(), ASSETS: { fetch: async (req) => { const b = files[new URL(req.url).pathname]; return b ? new Response(b, { status: 200 }) : new Response('x', { status: 404 }); } } };
+    // webserver HIG tiruan (fitur masterPrice nyala): semua price1 dari snapshot, tanpa jaringan
+    const snap = require('../docs/master-price/data/master-price1-2026-12-17.json').price1;
+    globalThis.fetch = async (u) => new Response(JSON.stringify({ ok: true, items: new URL(u).searchParams.get('ids').split(',').map(Number).filter((no) => snap[no]).map((no) => ({ no, price1: snap[no] })) }), { status: 200 });
+    const env = { MASTER_PRICE_URL: 'https://hig.example/x', MASTER_PRICE_KEY: 'k'.repeat(40), DB: d1(), ASSETS: { fetch: async (req) => { const b = files[new URL(req.url).pathname]; return b ? new Response(b, { status: 200 }) : new Response('x', { status: 404 }); } } };
     const legacy = mode === 'legacy';
     const mk = () => (legacy ? F.orderOf : F.orderC1)([{ id: 'kyrios', v: 6, s: -1, q: 2 }, { id: 'cameo', v: 0, s: -1, q: 1 }, { id: 'vazratrack', v: 0, s: -1, q: 1, kit: { rail: 100, eu: 2, usb: 1 } }], { zone: 'jatim', install: true, promo: 'XIONCO10' });
     const orders = Array.from({ length: 41 }, mk);

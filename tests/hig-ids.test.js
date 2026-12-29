@@ -57,7 +57,7 @@ test('annotate: berdasarkan shopId + kunci varian + label sub, bukan nama', () =
   assert.equal(g.variants[1].higprodukID, 3);
   assert.equal(g.variants[1].subs[0].higprodukID, undefined, 'label sub ganda = ambigu');
   assert.equal(r.higprodukID, undefined); assert.equal(r.variants[0].higprodukID, undefined); assert.equal(r.variants[1].higprodukID, undefined);
-  assert.equal(ot.higprodukID, undefined, 'produk lokal tidak mewarisi ID induk (ID lama dihapus)');
+  assert.equal(ot.higprodukID, 22, 'produk lokal tidak mewarisi ID induk; memakai ID sendiri dari ID_ADDS');
   assert.equal(lok.higprodukID, undefined); assert.equal(hil.higprodukID, undefined);
   assert.deepEqual(st.missing, ['hilang']);
   assert.equal(st.local, 1); assert.equal(st.noShop, 1); assert.equal(st.synthetic, 1);

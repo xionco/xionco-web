@@ -59,12 +59,24 @@ const ID_FIXES = [
   { product: 'nora', node: '', from: 88, to: 90, evidence: '#88 "NORA - Dining Table" → #90 "NORA Dining Chair" (price1 957.000 = katalog)' },
   { product: 'cruiseo-dining-table', node: '', from: 4, to: 841, evidence: '#4 "AETHER - CLOUD K100" (lampu) → #841 "CRUISEO" (price1 19.350.000 = katalog)' },
   { product: 'void-sky-vx1', node: '', from: 678, to: 847, evidence: '#678 "VOID - Cloud G1" → #847 "SKY VX1" (price1 819.000 = katalog)' },
+  { product: 'cubixct', node: 'Gelap', from: 41, to: 39, evidence: '#41 "CUBIX Meja Sudut - Gelap" → #39 "CUBIX Coffee Table - Gelap" (disetujui 29 Des 2026: harga mengikuti HIG)' },
   { product: 'poel-modular-cabinet', node: 'Drawer', from: 737, to: 740, evidence: '#737 "POEL - Modular Wardrobe (Drawer)" → #740 "POEL - Modular Cabinet (Drawer)" (price1 3.200.000 = katalog)' },
 ];
-/* Produk yang belum ada di salinan sumber toko (data/source/xionco-shop-live.json) tetapi ID HIG-nya sudah dipastikan. Hanya dipakai
-   selama sumber tidak memuat shopId itu; setelah sumber diimpor ulang, pemetaan normal yang berlaku. */
+/* ID HIG yang sudah dipastikan (nama barang di HIG = barang di situs) untuk simpul yang tidak mendapat ID dari sumber toko.
+   node: '' = tingkat produk, 'Kunci varian' = varian itu + semua sub aslinya. Tidak pernah menimpa ID dari sumber toko. */
 const ID_ADDS = [
-  { product: 'aether-k40', shopId: 240, id: 6, evidence: '#6 "AETHER - HILL K40" (price1 356.400 = harga xionco.shop 240, dicek 29 Des 2026)' },
+  { product: 'capra-deluxe-ottoman', node: '', id: 22, evidence: '#22 "CAPRA DELUXE - Ottoman" (price1 2.714.000 = katalog)' },
+  { product: 'cubix-series-1-seater-ac-kayu-terang', node: 'Terang', id: 27, evidence: '#27 "CUBIX 1 Seater AC - Terang"' },
+  { product: 'cubix-series-1-seater-ac-kayu-terang', node: 'Gelap', id: 26, evidence: '#26 "CUBIX 1 Seater AC - Gelap"' },
+  { product: 'cubix-series-1-seater-al-kayu-terang', node: 'Terang', id: 29, evidence: '#29 "CUBIX 1 Seater AL - Terang"' },
+  { product: 'cubix-series-1-seater-al-kayu-terang', node: 'Gelap', id: 28, evidence: '#28 "CUBIX 1 Seater AL - Gelap"' },
+  { product: 'cubix-series-ottoman-kayu-terang', node: 'Terang', id: 31, evidence: '#31 "CUBIX 1 Seater Ottoman - Terang"' },
+  { product: 'cubix-series-ottoman-kayu-terang', node: 'Gelap', id: 30, evidence: '#30 "CUBIX 1 Seater Ottoman - Gelap"' },
+  { product: 'cubix-series-2-seater-ac-ac-kayu-terang', node: 'Terang', id: 33, evidence: '#33 "CUBIX 2 Seaters AC AC - Terang"' },
+  { product: 'cubix-series-2-seater-ac-ac-kayu-terang', node: 'Gelap', id: 32, evidence: '#32 "CUBIX 2 Seaters AC AC - Gelap"' },
+  { product: 'cubix-series-3-seaters-ac-al-ac-kayu-terang', node: 'Terang', id: 35, evidence: '#35 "CUBIX 3 Seaters AC AL AC - Terang"' },
+  { product: 'cubix-series-3-seaters-ac-al-ac-kayu-terang', node: 'Gelap', id: 34, evidence: '#34 "CUBIX 3 Seaters AC AL AC - Gelap"' },
+  { product: 'aether-k40', node: '', id: 6, evidence: '#6 "AETHER - HILL K40" (price1 356.400 = harga xionco.shop 240, dicek 29 Des 2026)' },
 ];
 function fixId(pid, node, id) {
   const f = ID_FIXES.find((x) => x.product === pid && x.node === node && x.from === id);
@@ -82,11 +94,7 @@ function annotate(items, index) {
     if (p.local) { st.local++; return; }                 // produk lokal / turunan (mis. CAPRA Deluxe Ottoman): bukan halaman toko
     if (!p.shopId) { st.noShop++; return; }
     const r = index.get(Number(p.shopId));
-    if (!r) {
-      const add = ID_ADDS.find((x) => x.product === p.id && x.shopId === Number(p.shopId));
-      st.missing.push(p.id); if (add) set(p, add.id);
-      return;
-    }
+    if (!r) { st.missing.push(p.id); return; }
     let any = false;
     st.nodes++; if (set(p, fixId(p.id, '', r.top))) { any = true; st.nodesMapped++; }
     (p.variants || []).forEach((v) => {
@@ -101,6 +109,11 @@ function annotate(items, index) {
     });
     if (any) st.mapped++;
   });
+  const fill = (o, id) => { if (!o.auto && idOf(o) == null) o.higprodukID = id; };
+  ID_ADDS.forEach((a) => (items || []).filter((p) => p.id === a.product).forEach((p) => {
+    if (!a.node) return fill(p, a.id);
+    (p.variants || []).filter((v) => txt(v.key) === a.node).forEach((v) => { fill(v, a.id); (v.subs || []).forEach((s) => fill(s, a.id)); });
+  }));
   return st;
 }
 
@@ -162,4 +175,4 @@ function compare(items, prices, opts) {
   return r;
 }
 
-module.exports = { MAX_ID, idOf, num, validPrice, variantId, shopIndex, annotate, priceNodes, compare, ID_FIXES, fixId };
+module.exports = { MAX_ID, idOf, num, validPrice, variantId, shopIndex, annotate, priceNodes, compare, ID_FIXES, ID_ADDS, fixId };

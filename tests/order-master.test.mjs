@@ -21,7 +21,8 @@ const XPI = require('../shared/price-index.js');
 const XMP = require('../shared/master-price.js');
 const SNAP = require('../docs/master-price/data/master-price1-2026-12-17.json');
 
-const IXJ = require('../data/price-index.json');
+const LK = F.lockedCatalog();   // katalog nyata + beberapa harga dikunci (menguji priceLock)
+const IXJ = JSON.parse(LK.text);
 const IX = XPI.open(IXJ);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const REF = 'W-ABC123', VID = 'VABCDEFGH12', KEY = 'k'.repeat(40);
@@ -29,7 +30,7 @@ const UP = 'https://hig.example/api/public/master-price';
 
 /* ------------------------------------------------------------------ unit: indeks */
 test('indeks: daftar ID master = yang diminta browser (XMP.collectIds produk aktif); setiap produk yang memakai price1 punya kerangka', () => {
-  const act = clone(F.DOC.items).map(XOC.normProduct).filter((p) => p.status === 'aktif');
+  const act = clone(LK.doc.items).map(XOC.normProduct).filter((p) => p.status === 'aktif');
   assert.deepEqual(IXJ.m.all, XMP.collectIds(act));
   act.forEach((p) => {
     if (!XMP.collectIds([p]).length) return;
@@ -60,7 +61,7 @@ test('check(): bagian m rusak → indeks ditolak', () => {
 });
 
 /* view master = pipeline penuh (prepare dengan price1 → indeks) untuk SEMUA pilihan, kit & CUBIX */
-function fullView(prices) { return XPI.open(XPI.build(XOC.prepare(F.DOC, { prices }).list, { sha256: IXJ.src.sha256 })); }
+function fullView(prices) { return XPI.open(XPI.build(XOC.prepare(LK.doc, { prices }).list, { sha256: IXJ.src.sha256 })); }
 let seed = 11;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 test('paritas: view harga master = kalkulator penuh — price1 kosong, snapshot, dan acak (termasuk melewati pengaman 50%)', () => {
@@ -106,7 +107,8 @@ async function hig(url, init) {   // webserver (patch Phase 3) tiruan
   const items = u.searchParams.get('ids').split(',').map(Number).filter((no) => upstream.prices[no] && !upstream.hidden.has(no)).map((no) => ({ no, price1: upstream.prices[no] }));
   return new Response(JSON.stringify({ ok: true, items, at: new Date().toISOString() }), { status: 200, headers: { 'content-type': 'application/json' } });
 }
-const FEAT = { '/data/features.json': () => new Response(JSON.stringify({ features: { masterPrice: true } }), { status: 200 }) };
+const FILES = { '/data/products.json': () => new Response(LK.buf, { status: 200 }), '/data/price-index.json': () => new Response(LK.text, { status: 200 }) };
+const FEAT = { ...FILES, '/data/features.json': () => new Response(JSON.stringify({ features: { masterPrice: true } }), { status: 200 }) };
 const ENV = (extra = {}) => ({ DB: d1(), ASSETS: assets(FEAT), MASTER_PRICE_URL: UP, MASTER_PRICE_KEY: KEY, META_PIXEL_ID: '1', META_CAPI_TOKEN: 't', ...extra });
 async function post(env, o) {
   const c = ctx();
@@ -117,7 +119,7 @@ async function post(env, o) {
 }
 /** pesanan browser yang memuat harga master — app.js asli di atas katalog yang sudah diterapkan price1 (seperti XVDB.activeProducts) */
 function browserOrder(entries, prices, form) {
-  const APP = H.app(XOC.prepare(F.DOC, { prices }).byId, { XPAY: legacy().XPAY, XC: F.XC });
+  const APP = H.app(XOC.prepare(LK.doc, { prices }).byId, { XPAY: legacy().XPAY, XC: F.XC });
   const k = APP.calc(clone(entries), form || {});
   const o = { id: APP.orderId(), ver: APP.ORDER_VER, created: 1, account: null,
     items: k.lines.map((l) => ({ id: l.p.id, name: l.p.name, variant: l.c.label, qty: l.q, price: l.c.price, custom: l.custom ? l.e.cfg : undefined, adjust: l.e.pc || undefined, quote: l.quote ? l.e.code : undefined, quoteRef: l.ref })),
@@ -136,7 +138,7 @@ function accept(o, next, APP) {
   x.expect = APP.orderExpect(x);
   return x;
 }
-const kyr = F.DOC.items.find((p) => p.id === 'kyrios');
+const kyr = LK.doc.items.find((p) => p.id === 'kyrios');
 const iOf = (p, key) => p.variants.findIndex((v) => v.key === key);
 const FAUX = iOf(kyr, 'Faux-BLACK'), FAB = iOf(kyr, 'Fabric-BLACK'), ELITE = kyr.variants.findIndex((v) => v.auto === 'elite' && v.priceFrom);
 const FAUX_ADD = kyr.variants[FAUX].priceAdd[0].add, ELITE_ADD = kyr.variants[ELITE].priceAdd.reduce((s, c) => s + c.add, 0);
@@ -258,7 +260,7 @@ test('pesanan tanpa produk master tetap jalan saat master mati (tidak ada price1
 test('masterPrice mati (bawaan) → harga statis, tanpa permintaan ke webserver (perilaku Tahap D)', async () => {
   const spy = capiSpy(hig);
   try {
-    const env = ENV({ ASSETS: assets() }), { o } = browserOrder(ENTRIES, {});
+    const env = ENV({ ASSETS: assets(FILES) }), { o } = browserOrder(ENTRIES, {});
     const r = await post(env, o);
     assert.equal(r.status, 200, JSON.stringify(r.json));
     assert.equal(upstream.calls.length, 0);
@@ -318,7 +320,7 @@ test('keranjang campuran (produk, kit VAZRA, CUBIX, POEL + POEL tanpa headboard,
     st.forEach((s, i) => { if (s === 'verified') assert.equal(r.json.next.items[i], neu.o.items[i].price, 'item ' + i + ' ' + MIX[i].id); });
     assert.notEqual(r.json.next.items[0], old.o.items[0].price, 'KYRIOS naik');
     assert.notEqual(r.json.next.items[1], old.o.items[1].price, 'kit VAZRA naik (price1 #163–166)');
-    assert.equal(r.json.next.items[2], old.o.items[2].price, 'CUBIX tidak memakai price1 → tetap');
+    assert.notEqual(r.json.next.items[2], old.o.items[2].price, 'CUBIX naik (price1 modul & paket)');
     assert.notEqual(r.json.next.items[3], old.o.items[3].price, 'POEL headboard naik');
     assert.notEqual(r.json.next.items[4], old.o.items[4].price, 'POEL tanpa headboard (produk asal dilebur) naik');
     assert.equal(countOf(env), 0);
@@ -327,7 +329,7 @@ test('keranjang campuran (produk, kit VAZRA, CUBIX, POEL + POEL tanpa headboard,
     assert.equal(ok.status, 200, JSON.stringify(ok.json));
     assert.equal(ok.json.verify, 'partial');
     const sn = rowOf(env, neu.o.id).data.server.snapshot;
-    assert.deepEqual(sn.items.map((x) => x.src), ['master', 'master', 'static', 'master', 'master', 'master', 'client']);
+    assert.deepEqual(sn.items.map((x) => x.src), ['master', 'master', 'master', 'master', 'master', 'master', 'client']);
     assert.deepEqual(Object.keys(sn.master.prices).map(Number).sort((a, b) => a - b), IX.ids(XOV.pidsOf(neu.o)), 'snapshot menyimpan tepat price1 yang dibutuhkan pesanan');
     assert.ok([69, 94, 163, 164, 165, 166].every((id) => sn.master.prices[id] === upstream.prices[id]));
   } finally { spy.restore(); }
@@ -350,7 +352,7 @@ test('browser lama (payload Tahap B, jalur legacy) saat masterPrice nyala: tetap
    1 tanpa fallback statis untuk produk master · 2 tidak disimpan · 3 tanpa Lead · 5 pilihan terkunci tetap bisa dipesan tanpa
    webserver · 6 keranjang campuran tidak diterima dengan harga statis · 7 coba lagi dengan ID sama · 8 harga berubah selama
    gangguan → konfirmasi (409) sebelum disimpan. (4 keranjang utuh = browser, dibuktikan E2E: docs/master-price/pengujian.md) */
-test('masterDep: pilihan yang dinyatakan bebas price1 TIDAK PERNAH berubah oleh price1 (semua pilihan × 8 peta harga); kit bergantung, CUBIX & CAMEO tidak', () => {
+test('masterDep: pilihan yang dinyatakan bebas price1 TIDAK PERNAH berubah oleh price1 (semua pilihan × 8 peta harga); kit & CUBIX bergantung, pilihan terkunci tidak', () => {
   const rand = () => { const m = {}; IXJ.m.all.forEach((id) => { m[id] = Math.round((SNAP.price1[id] || 1000000) * (0.55 + rnd() * 0.9) / 1000) * 1000; }); return m; };
   const views = [{}, SNAP.price1, rand(), rand(), rand(), rand(), rand(), rand()].map((m) => IX.master(m));
   let dep = 0, free = 0;
@@ -363,11 +365,11 @@ test('masterDep: pilihan yang dinyatakan bebas price1 TIDAK PERNAH berubah oleh 
       views.forEach((V) => assert.deepEqual(V.sel(id, vk, sl), IX.sel(id, vk, sl), id + ' ' + vk + ' ' + sl));
     });
   });
-  assert.ok(dep > 700 && free > 700, dep + ' / ' + free);
+  assert.ok(dep > 1400 && free > 10, dep + ' / ' + free);
   assert.equal(IX.masterDep('product', { pid: 'somno', vk: 'Fabric-IVORY', sl: '90cm' }), false, 'SOMNO Ivory 90 terkunci (typo)');
   assert.equal(IX.masterDep('product', { pid: 'somno', vk: 'Fabric-BLACK', sl: '90cm' }), true);
   assert.equal(IX.masterDep('kit', { pid: 'vazratrack', kit: { rail: 100, eu: 2, usb: 1 } }), true);
-  assert.equal(IX.masterDep('cubix', { mods: ['ac', 'al'] }), false);
+  assert.equal(IX.masterDep('cubix', { mods: ['ac', 'al'] }), true);
   assert.equal(IX.masterDep('quote', { code: 'X' }), false);
   const o = { items: [{ id: 'somno', sel: { t: 'product', pid: 'somno', vk: 'Fabric-IVORY', sl: '90cm' } }, { id: 'cameo', sel: { t: 'product', pid: 'cameo', vk: 'Pet Friendly', sl: null } }] };
   assert.deepEqual(XOV.pidsOf(o, IX), [], 'hanya pilihan terkunci → tidak butuh price1');

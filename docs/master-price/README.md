@@ -1,5 +1,11 @@
 # Integrasi Master Price HIG → situs XIONCO (v5)
 
+**29 Des 2026 — HIG adalah sumber harga yang benar (keputusan pemilik).** Semua harga produk aktif mengikuti `price1`; tidak ada lagi
+yang terkunci atau statis. Fitur `masterPrice` nyala. Tambahan yang tidak ada di HIG (Elite, faux leather, packing, bohlam — `tools/price-options.js`)
+tetap ditambahkan di atas `price1`. Pemetaan baru ada di `tools/hig-ids.js` (`ID_ADDS`, `ID_FIXES`). `side-table-new` (arsip) tetap terkunci: ID 4 = lampu.
+Urutan bila katalog diimpor ulang: `hig-map.js` → `hig-sync-price.js --write` → `hig-price-fields.js --write` → `build-price-index.js` → test.
+Tabel kunci di aturan-harga.md §2 adalah keadaan 17 Des, sebelum keputusan ini. Catatan di bawah adalah riwayat.
+
 Status 16 Des 2026: **kode siap, fitur mati secara bawaan.** Belum ada commit, push, deploy, atau perubahan
 konfigurasi production. Harga yang tampil untuk pengunjung saat ini **tidak berubah**.
 

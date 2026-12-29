@@ -25,6 +25,15 @@ function catalogWith(fn) {
   return { doc, buf, index, text, open: XPI.open(index) };
 }
 
+/* Sejak 29 Des 2026 tidak ada harga aktif yang terkunci (semua mengikuti HIG). Mekanisme priceLock tetap didukung, jadi diuji dengan
+   katalog tiruan: CAMEO terkunci penuh, SOMNO Ivory 90cm terkunci di harga lama. */
+function lockSome(items) {
+  const cameo = items.find((p) => p.id === 'cameo'), iv = items.find((p) => p.id === 'somno').variants.find((v) => v.key === 'Fabric-IVORY');
+  cameo.variants.forEach((v) => { v.priceLock = true; v.priceLockReason = v.auto ? 'base_locked' : 'approved'; });
+  [iv, iv.subs[0]].forEach((n) => { n.price = 20240000; n.priceLock = true; n.priceLockReason = 'typo'; });
+}
+const lockedCatalog = () => catalogWith(lockSome);
+
 const COPLACE_ITEMS = "items: k.lines.map(function (l) { return { id: l.p.id, name: l.p.name, variant: l.c.label, qty: l.q, price: l.c.price, custom: l.custom ? l.e.cfg : undefined, adjust: l.e.pc || undefined, quote: l.quote ? l.e.code : undefined, quoteRef: l.ref }; }),";
 let seq = 0;
 /** entri tas → pesanan persis seperti coPlace (JSON, jadi undefined hilang) */
@@ -54,4 +63,4 @@ const nodesOf = (p) => {
   (p.variants || []).forEach((v, vi) => { if (!(v.subs || []).length) out.push({ v: vi, s: -1 }); (v.subs || []).forEach((s, si) => out.push({ v: vi, s: si })); });
   return out;
 };
-module.exports = { orderOf, orderC1, nodesOf, IDX, catalogWith, DOC_BUF, CAT, APP, XC, DOC, COPLACE_ITEMS };
+module.exports = { orderOf, orderC1, nodesOf, IDX, catalogWith, lockedCatalog, DOC_BUF, CAT, APP, XC, DOC, COPLACE_ITEMS };

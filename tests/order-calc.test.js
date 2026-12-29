@@ -118,7 +118,7 @@ test('CUBIX: seluruh kombinasi modul (paket 3 seater, 2 seater, sisa per unit) i
     const a = P.app.cbxPrice({ mods }), b = XOC.cbxPrice({ mods }, P.S.byId);
     assert.equal(b.total, a.total); assert.equal(b.save, a.save); assert.deepEqual(b.n, clone(a.n));
   }
-  assert.equal(XOC.cbxPrice({ mods: [{ k: 'ac' }, { k: 'ac' }, { k: 'al' }] }, P.S.byId).total, 3192000, 'contoh laporan: paket 3 seater');
+  assert.equal(XOC.cbxPrice({ mods: [{ k: 'ac' }, { k: 'ac' }, { k: 'al' }] }, P.S.byId).total, 3670800, 'paket 3 seater = price1 #35');
   // tidak sah: modul tak dikenal / kunci prototipe → diabaikan (sama); mods bukan array → app.js melempar, XOC menolak
   for (const cfg of [{ mods: [{ k: 'zz' }] }, { mods: [{ k: 'constructor' }, { k: 'ac' }] }, { mods: [] }, {}, { mods: 'rusak' }, { mods: [null, { k: 'ac' }] }])
     same(P, { id: 'cbx-x', type: 'cubix', cfg, q: 1 }, JSON.stringify(cfg));
@@ -160,7 +160,7 @@ test('total checkout (subtotal, promo, ongkir, pasang): 600 keranjang acak × pr
   assert.equal(n, 600);
 });
 
-test('dengan harga master (price1 ×1,1): seluruh baris tetap identik dengan browser; priceLock tidak ikut, Elite = dasar + tambahan', () => {
+test('dengan harga master (price1 ×1,1): seluruh baris tetap identik dengan browser; EORDE ikut, Elite = dasar + tambahan', () => {
   const snap = require('../docs/master-price/data/master-price1-2026-12-17.json').price1, prices = {};
   Object.keys(snap).forEach((k) => { prices[k] = Math.round(snap[k] * 1.1); });
   const P = pair(prices);
@@ -169,7 +169,7 @@ test('dengan harga master (price1 ×1,1): seluruh baris tetap identik dengan bro
   const ky = P.S.byId.kyrios, fx = ky.variants.findIndex((v) => v.key === 'EliteFX-EL01'), faux = ky.variants.findIndex((v) => v.key === 'Faux-BLACK');
   assert.equal(XOC.line({ id: 'kyrios', v: fx, s: -1, q: 1 }, P.ctx).unit, XOC.line({ id: 'kyrios', v: faux, s: -1, q: 1 }, P.ctx).unit + 325000);
   const eo = P.S.byId.eorde, e0 = XOC.prepare(DOC).byId.eorde;
-  assert.deepEqual(eo.variants.map((v) => v.price), e0.variants.map((v) => v.price), 'EORDE terkunci: tidak berubah');
+  eo.variants.filter((v) => !v.auto).forEach((v, i) => assert.equal(v.price, Math.round(e0.variants.filter((x) => !x.auto)[i].price * 1.1), 'EORDE mengikuti price1: ' + v.key));
 });
 
 test('findSel: kunci varian + label sub → indeks yang sama, untuk setiap simpul katalog; kunci salah → null', () => {
