@@ -6,6 +6,7 @@
     "ruang": false,
     "cubix": false,
     "bisnis": false,
-    "manufaktur": false
+    "manufaktur": false,
+    "masterPrice": true
   }
 }
